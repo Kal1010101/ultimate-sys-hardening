@@ -80,14 +80,15 @@ fi
 if [[ "${EUID:-$(id -u)}" -eq 0 && "${UH_TRUST_LIB:-0}" != "1" ]]; then
     for _f in "$LIB_DIR" "$LIB_DIR"/*.sh; do
         [[ -e "$_f" ]] || continue
-        _m=$(stat -c '%A' "$_f" 2>/dev/null) || continue
-        if [[ "$_m" == ?????w???? || "$_m" == ????????w? ]]; then
-            echo "ERROR: $_f is writable by non-root (mode $_m). Aborting." >&2
+        _stat=$(stat -c '%u %A' "$_f" 2>/dev/null) || continue
+        _uid="${_stat%% *}"; _m="${_stat##* }"
+        if [[ "$_uid" != "0" ]] || [[ "$_m" == ????????w? ]]; then
+            echo "ERROR: $_f is writable by non-root (owner uid $_uid, mode $_m). Aborting." >&2
             echo "Install from a directory owned and writable only by root." >&2
             exit 1
         fi
     done
-    unset _f _m
+    unset _f _stat _uid _m
 fi
 
 # shellcheck source=../../lib/core.sh
