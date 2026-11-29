@@ -6,7 +6,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ultimate Hardening — CIS-aligned Linux security automation</title>
-<meta name="description" content="Open-source Linux hardening automation for Debian, Ubuntu, RHEL, Arch, SUSE, Alpine and more, plus macOS and the BSDs. 23 security modules, dry-run preview, full revert, PAM-safe. Pro and Enterprise tiers, coming soon, add reporting, scheduling, OpenSCAP CIS/STIG scanning and multi-host compliance.">
+<meta name="description" content="Open-source Linux hardening automation for Debian, Ubuntu, RHEL, Arch, SUSE, Alpine and more, plus macOS and the BSDs. 23 security modules, dry-run preview, full revert, PAM-safe. Pro and Enterprise tiers, coming soon, add reporting, scheduling, OpenSCAP scanning and multi-host compliance.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
 <style>
   :root{
@@ -530,14 +530,14 @@
       <div class="card"><h3><span class="ico">📊</span> CIS-aligned</h3>
         <p>Built-in checks follow CIS Benchmark guidance for Linux. This is alignment, not a CIS certification, and the built-in scorer is not an accredited assessment.</p></div>
       <div class="card"><h3><span class="ico">🎯</span> OpenSCAP scanning <span class="badge ok" style="margin-left:4px">Enterprise</span><span class="badge" style="margin-left:4px">Coming soon</span></h3>
-        <p>Runs <code class="inline">oscap</code> against the official SCAP Security Guide, so you get a real, assessable result under a CIS <em>or</em> DISA STIG profile — not the tool's own interpretation of one.</p></div>
+        <p>Runs <code class="inline">oscap</code> against the official SCAP Security Guide, so you get a real, assessable result under an official profile such as DISA STIG — not the tool's own interpretation of one.</p></div>
       <div class="card"><h3><span class="ico">🗺️</span> NIST 800-53 crosswalk <span class="badge ok" style="margin-left:4px">Enterprise</span><span class="badge" style="margin-left:4px">Coming soon</span></h3>
         <p>Maps each hardening module to the NIST SP 800-53 Rev. 5 controls it contributes to, and reports how many are in place on this host right now. Exports to JSON and CSV, and appears in the HTML compliance report. A mapping and a configuration record — not an assessment, and not a claim of compliance.</p></div>
     </div>
 
     <div class="callout">
       <strong>What this is not.</strong> The crosswalk explains which controls a module contributes to;
-      it is not an assessment result and not a certification. For an auditable CIS or STIG score, use the
+      it is not an assessment result and not a certification. For an auditable score against an official profile, use the
       OpenSCAP scan against official SCAP content — that is what assessors recognise.
     </div>
   </div>
@@ -590,7 +590,7 @@
           <div class="price-note">Up to 10 hosts (your own or your clients').</div>
         <ul>
           <li class="inherit">Everything in Free</li>
-          <li>One-command auto-fix of CIS findings</li>
+          <li>One-command auto-fix of failed checks</li>
           <li>HTML compliance reports</li>
           <li>Evidence pack for each host: results, score &amp; waivers as CSV + HTML/PDF, SHA256 manifest, optional SSH signature</li>
           <li>Security posture: open ports, failed logins, active services</li>
@@ -606,7 +606,7 @@
           <li>Config-file driven runs</li>
           <li>Email support</li>
         </ul>
-        <div class="price-note">On GitHub: Watch → Custom → Releases, and you hear when it ships.</div>
+        <div class="price-note">On GitHub: Watch → Custom → Releases, and you hear when it ships. Questions or requests: <a href="https://github.com/Kal1010101/ultimate-sys-hardening/discussions/13">tell us what you need</a>.</div>
         <a class="btn btn-primary" href="https://github.com/Kal1010101/ultimate-sys-hardening">Get notified on GitHub</a>
       </div>
 
@@ -622,7 +622,7 @@
           <li>Multi-host compliance dashboard</li>
           <li>3 more hardening modules: systemd service sandboxing, web server headers &amp; TLS, application profiles (PostgreSQL, Redis, WordPress + PHP)</li>
           <li>Evidence packs across every host, including STIG and NIST, with score history</li>
-          <li>OpenSCAP scanning — CIS, DISA STIG, and PCI-DSS / HIPAA / ANSSI where your distro ships the profile</li>
+          <li>OpenSCAP scanning — DISA STIG, PCI-DSS, HIPAA and ANSSI profiles where your distro ships them</li>
           <li>NIST SP 800-53 Rev. 5 crosswalk — with JSON/CSV export</li>
           <li>YAML policy-as-code &amp; drift detection</li>
           <li>GitOps policy delivery with signed approvals and host tags</li>
@@ -633,7 +633,7 @@
           <li>Fleet-wide syslog: one collector, every host</li>
           <li>Priority support</li>
         </ul>
-        <div class="price-note">On GitHub: Watch → Custom → Releases, and you hear when it ships.</div>
+        <div class="price-note">On GitHub: Watch → Custom → Releases, and you hear when it ships. Questions or requests: <a href="https://github.com/Kal1010101/ultimate-sys-hardening/discussions/13">tell us what you need</a>.</div>
         <a class="btn btn-ghost" href="https://github.com/Kal1010101/ultimate-sys-hardening">Get notified on GitHub</a>
       </div>
 
@@ -651,7 +651,7 @@
           <tr><td class="feat">Built-in CIS checks</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">CIS results as JSON / SARIF (<code>--json</code>, <code>--sarif</code>)</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">Skip single settings (<code>UH_SKIP_SETTINGS</code>)</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td class="feat">One-step fix for each failed CIS check (Free applies all 23 modules)</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td class="feat">One-step fix for each failed check (Free applies all 23 modules)</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">HTML compliance report</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">Single-host evidence pack, SHA256 manifest &amp; optional signature</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">Posture: ports, logins, services</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
@@ -663,7 +663,7 @@
           <tr><td class="feat">CVE exposure report</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">AI directory lock-down</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">Scheduled runs &amp; email alerts</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
-                    <tr><td class="feat">OpenSCAP CIS / STIG scan</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+                    <tr><td class="feat">OpenSCAP scan (STIG and other official profiles)</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
           <tr><td class="feat">NIST 800-53 crosswalk</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
           <tr><td class="feat">Fleet evidence packs (including STIG and NIST) with score history</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
           <tr><td class="feat">More hardening modules (systemd sandboxing, web server headers &amp; TLS, application profiles)</td><td class="n">—</td><td class="n">—</td><td class="y">3</td></tr>
@@ -741,7 +741,7 @@
 
     <details><summary>Is this CIS certified?</summary>
       <p>No, and anything claiming otherwise deserves scrutiny. The built-in checks are CIS-<em>aligned</em>.
-      For an assessable, auditor-recognised CIS or DISA STIG result, the Enterprise tier runs OpenSCAP
+      For an assessable, auditor-recognised result against an official profile, the Enterprise tier runs OpenSCAP
       against the official SCAP Security Guide content.</p></details>
 
     <details><summary>What distributions are supported?</summary>
