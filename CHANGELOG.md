@@ -23,6 +23,34 @@ and the project follows [Semantic Versioning](https://semver.org).
   compliance screenshot description gives the current score, 89% (25 of
   28).
 
+### Security
+- Backup directories are now created with `umask 077` in a subshell so
+  `BACKUP_DIR` and `BACKUP_GENESIS_DIR` are never briefly world-readable
+  between `mkdir` and `chmod 700`, regardless of the host's ambient umask.
+  (`lib/core.sh` — `create_backup_dir()` and `backup_file_for_rewrite()`)
+- The installer now enforces root-only ownership after copying: `chown -R
+  root:root` and `chmod -R go-w` run after the copy block, closing the
+  window where a checkout cloned under a group-writable path could leave
+  `lib/` writable after install. (`scripts/install.sh`)
+- All three tier entry scripts now abort before sourcing `lib/` if any file
+  in the library directory is writable by non-root, closing the window
+  between locating `lib/` and the post-source `check_lib_trust()` call.
+  (`src/free/ultimate_hardening.sh`; pro and enterprise in the commercial
+  repo)
+- `run_module()` now warns when a module fails after a backup was started,
+  pointing to `--revert-genesis` to avoid restoring a partial backup.
+  (`lib/modules.sh`)
+- Temp files in `remove_line()` and `set_config()` are now created with
+  `umask 077`, preventing config scratch files from being briefly
+  world-readable in `/tmp`. (`lib/core.sh`)
+- The installer uses `cp -rP` instead of `cp -r`, preventing a malicious
+  symlink in the source checkout from copying files from outside the repo
+  into the install directory. (`scripts/install.sh`)
+- The uninstaller's crontab cleanup now skips comment lines and matches the
+  binary name rather than the substring `ultimate-hardening`, preventing
+  accidental removal of unrelated crontab entries that mention the tool in
+  a comment. (`scripts/uninstall.sh`)
+
 ## [2.8.0] — 2026-11-26
 
 ### Added
