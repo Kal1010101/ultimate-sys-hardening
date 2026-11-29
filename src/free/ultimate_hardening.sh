@@ -80,20 +80,19 @@ fi
 if [[ "${EUID:-$(id -u)}" -eq 0 && "${UH_TRUST_LIB:-0}" != "1" ]]; then
     for _f in "$LIB_DIR" "$LIB_DIR"/*.sh; do
         [[ -e "$_f" ]] || continue
-        _stat=$(stat -c '%u %A' "$_f" 2>/dev/null) || continue
-        _uid="${_stat%% *}"; _m="${_stat##* }"
-        # Flag other-writable (anyone can overwrite) or group-writable by a
-        # non-root-owned file (non-root owner → non-root group members can write).
-        # Root-owned group-writable files are allowed: only root writes via the
-        # owner bit, and in practice the group is also root (gid 0).
-        if [[ "$_m" == ????????w? ]] || \
-           [[ "$_uid" != "0" && "$_m" == ?????w???? ]]; then
-            echo "ERROR: $_f is writable by non-root (owner uid $_uid, mode $_m). Aborting." >&2
-            echo "Install from a directory owned and writable only by root." >&2
+        _m=$(stat -c '%A' "$_f" 2>/dev/null) || continue
+        # Abort only on world-writable: anyone on the system can overwrite the
+        # file, so sourcing it as root is unambiguously dangerous. Group-write
+        # and non-root ownership are handled by check_lib_trust() (a warning
+        # after sourcing) which runs with full context, including the group name.
+        if [[ "$_m" == ????????w? ]]; then
+            echo "ERROR: $_f is world-writable (mode $_m). Aborting." >&2
+            echo "A world-writable lib/ file can be overwritten by any user on this system." >&2
+            echo "Fix permissions or set UH_TRUST_LIB=1 to bypass." >&2
             exit 1
         fi
     done
-    unset _f _stat _uid _m
+    unset _f _m
 fi
 
 # shellcheck source=../../lib/core.sh
