@@ -23,6 +23,8 @@ and the project follows [Semantic Versioning](https://semver.org).
   compliance screenshot description gives the current score, 89% (25 of
   28).
 
+## [2.8.1] — 2026-11-29
+
 ### Security
 - Backup directories are now created with `umask 077` in a subshell so
   `BACKUP_DIR` and `BACKUP_GENESIS_DIR` are never briefly world-readable
@@ -35,8 +37,15 @@ and the project follows [Semantic Versioning](https://semver.org).
 - All three tier entry scripts now abort before sourcing `lib/` if any file
   in the library directory is writable by non-root, closing the window
   between locating `lib/` and the post-source `check_lib_trust()` call.
-  (`src/free/ultimate_hardening.sh`; pro and enterprise in the commercial
-  repo)
+  The check now passes `stat -L` so symlinked `lib/` directories are
+  judged by their target's permissions rather than the symlink's own
+  `lrwxrwxrwx` mode (position 9 of which is always `w`, causing a false
+  abort on every root invocation when `lib/` is a symlink). `--help`,
+  `-h`, and `--version` skip the check: they print output and exit without
+  performing privileged operations, so the check provides no security
+  value for them and previously blocked those flags on symlinked
+  installations. (`src/free/ultimate_hardening.sh`; pro and enterprise in
+  the commercial repo)
 - `run_module()` now warns when a module fails after a backup was started,
   pointing to `--revert-genesis` to avoid restoring a partial backup.
   (`lib/modules.sh`)
