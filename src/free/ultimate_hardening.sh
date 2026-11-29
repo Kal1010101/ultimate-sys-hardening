@@ -77,14 +77,19 @@ fi
 # Abort before sourcing if any lib file is writable by non-root.
 # check_lib_trust() (the full post-source check) cannot run until lib/core.sh
 # is already loaded; this raw stat pass catches the most dangerous case first.
-if [[ "${EUID:-$(id -u)}" -eq 0 && "${UH_TRUST_LIB:-0}" != "1" ]]; then
+# --help/-h/--version are read-only: skip the check entirely for them.
+_uh_read_only=false
+case "${1:-}" in --help|-h|--version) _uh_read_only=true ;; esac
+if [[ "${EUID:-$(id -u)}" -eq 0 && "${UH_TRUST_LIB:-0}" != "1" && "$_uh_read_only" == "false" ]]; then
     for _f in "$LIB_DIR" "$LIB_DIR"/*.sh; do
         [[ -e "$_f" ]] || continue
-        _m=$(stat -c '%A' "$_f" 2>/dev/null) || continue
+        _m=$(stat -L -c '%A' "$_f" 2>/dev/null) || continue
         # Abort only on world-writable: anyone on the system can overwrite the
         # file, so sourcing it as root is unambiguously dangerous. Group-write
         # and non-root ownership are handled by check_lib_trust() (a warning
         # after sourcing) which runs with full context, including the group name.
+        # stat -L dereferences symlinks so a symlinked lib/ is judged by its
+        # target's permissions, not the always-lrwxrwxrwx symlink mode.
         if [[ "$_m" == ????????w? ]]; then
             echo "ERROR: $_f is world-writable (mode $_m). Aborting." >&2
             echo "A world-writable lib/ file can be overwritten by any user on this system." >&2
@@ -94,6 +99,7 @@ if [[ "${EUID:-$(id -u)}" -eq 0 && "${UH_TRUST_LIB:-0}" != "1" ]]; then
     done
     unset _f _m
 fi
+unset _uh_read_only
 
 # shellcheck source=../../lib/core.sh
 source "$LIB_DIR/core.sh"
