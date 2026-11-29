@@ -73,10 +73,10 @@ echo -e "${BLUE}📁 Creating directories...${NC}"
 mkdir -p "$INSTALL_DIR" "$CONFIG_DIR"
 
 echo -e "${BLUE}📦 Copying source...${NC}"
-cp -r "$PROJECT_DIR/lib"  "$INSTALL_DIR/"      # required — see the check above
-cp -r "$PROJECT_DIR/src"  "$INSTALL_DIR/"
-cp -r "$PROJECT_DIR/docs" "$INSTALL_DIR/" 2>/dev/null || true
-cp -r "$PROJECT_DIR/examples" "$INSTALL_DIR/" 2>/dev/null || true
+cp -rP "$PROJECT_DIR/lib"  "$INSTALL_DIR/"      # required — see the check above
+cp -rP "$PROJECT_DIR/src"  "$INSTALL_DIR/"
+cp -rP "$PROJECT_DIR/docs" "$INSTALL_DIR/" 2>/dev/null || true
+cp -rP "$PROJECT_DIR/examples" "$INSTALL_DIR/" 2>/dev/null || true
 cp "$PROJECT_DIR/README.md" "$INSTALL_DIR/"
 cp "$PROJECT_DIR/LICENSE"   "$INSTALL_DIR/"
 
@@ -86,6 +86,8 @@ ln -sf "$INSTALL_DIR/src/free/ultimate_hardening.sh" "$BIN_DIR/ultimate-harden"
 chmod +x "$INSTALL_DIR/src/free/ultimate_hardening.sh"
 chmod +x "$INSTALL_DIR/lib/"*.sh 2>/dev/null || true
 chmod 755 "$INSTALL_DIR"
+chown -R root:root "$INSTALL_DIR"
+chmod -R go-w "$INSTALL_DIR"
 
 # --- verify the install actually works before claiming success ---------------
 echo -e "${BLUE}🧪 Verifying...${NC}"

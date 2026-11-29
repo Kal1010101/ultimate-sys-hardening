@@ -86,7 +86,7 @@ if [[ -d "$CONFIG_DIR" ]]; then
 fi
 
 echo "🕐 Removing scheduled runs..."
-crontab -l 2>/dev/null | grep -v "ultimate-hardening" | crontab - 2>/dev/null || true
+crontab -l 2>/dev/null | awk '/^[[:space:]]*#/{print;next} /ultimate-harden/{next} {print}' | crontab - 2>/dev/null || true
 
 echo ""
 echo -e "${GREEN}✅ Uninstall complete${NC}"

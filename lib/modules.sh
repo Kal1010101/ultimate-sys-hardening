@@ -4190,11 +4190,15 @@ run_module() {
     fi
 
     UH_MODULES_RUN+=("$key")
+    local backup_created_before="${BACKUP_CREATED:-false}"
     "$fn" || rc=$?
     if [[ $rc -eq 0 ]]; then
         return 0
     fi
 
+    if [[ "$backup_created_before" == "false" && "${BACKUP_CREATED:-false}" == "true" ]]; then
+        log_warning "Module '$label' failed after starting a backup — the backup may be partial; use --revert-genesis if reverting"
+    fi
     UH_MODULE_FAILED+=("$label")
     log_warning "Module '$label' failed (exit $rc) - continuing with the remaining modules"
     return 0
