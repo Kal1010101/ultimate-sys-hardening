@@ -74,6 +74,22 @@ if [[ -z "$LIB_DIR" ]]; then
     exit 1
 fi
 
+# Abort before sourcing if any lib file is writable by non-root.
+# check_lib_trust() (the full post-source check) cannot run until lib/core.sh
+# is already loaded; this raw stat pass catches the most dangerous case first.
+if [[ "${EUID:-$(id -u)}" -eq 0 && "${UH_TRUST_LIB:-0}" != "1" ]]; then
+    for _f in "$LIB_DIR" "$LIB_DIR"/*.sh; do
+        [[ -e "$_f" ]] || continue
+        _m=$(stat -c '%A' "$_f" 2>/dev/null) || continue
+        if [[ "$_m" == ?????w???? || "$_m" == ????????w? ]]; then
+            echo "ERROR: $_f is writable by non-root (mode $_m). Aborting." >&2
+            echo "Install from a directory owned and writable only by root." >&2
+            exit 1
+        fi
+    done
+    unset _f _m
+fi
+
 # shellcheck source=../../lib/core.sh
 source "$LIB_DIR/core.sh"
 # shellcheck source=../../lib/platform.sh

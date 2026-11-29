@@ -375,7 +375,7 @@ create_backup_dir() {
         return 0
     fi
 
-    mkdir -p "$BACKUP_DIR" || {
+    ( umask 077; mkdir -p "$BACKUP_DIR" ) || {
         log_error "Could not create backup directory: $BACKUP_DIR"
         return 1
     }
@@ -636,7 +636,7 @@ backup_file_for_rewrite() {
     if [[ -L "$f" ]]; then
         t=$(readlink "$f")
         if [[ "$SKIP_BACKUP" != true ]] && ! _genesis_symlink_target "$f" >/dev/null; then
-            mkdir -p "$BACKUP_GENESIS_DIR" 2>/dev/null && chmod 700 "$BACKUP_GENESIS_DIR" 2>/dev/null
+            ( umask 077; mkdir -p "$BACKUP_GENESIS_DIR" ) 2>/dev/null && chmod 700 "$BACKUP_GENESIS_DIR" 2>/dev/null
             printf '%s|%s\n' "$f" "$t" >> "$BACKUP_GENESIS_DIR/symlinks.txt" 2>/dev/null \
                 || log_warning "Could not record the original symlink $f -> $t (revert will not restore it)"
             printf '%s|%s|v%s|%s (symlink to %s)\n' \
@@ -957,7 +957,7 @@ remove_line() {
     [[ -f "$file" ]] || return 0
     [[ "$DRY_RUN" == true ]] && { log_dry "Would remove from $file: $line"; return 0; }
     grep -qxF "$line" "$file" 2>/dev/null || return 0
-    tmp=$(mktemp) || return 1
+    tmp=$(umask 077; mktemp) || return 1
     grep -vxF "$line" "$file" > "$tmp" && cat "$tmp" > "$file"
     rm -f "$tmp"
 }
@@ -1027,7 +1027,7 @@ set_config() {
     [[ -f "$file" ]] || touch "$file" 2>/dev/null || return 1
     # The key is spliced into an awk regex; awk -v would strip any escaping.
     [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || { log_error "set_config: refusing key '${key}'"; return 1; }
-    tmp=$(mktemp) || return 1
+    tmp=$(umask 077; mktemp) || return 1
     # Pass 1 reads the global section, pass 2 rewrites. With no active line,
     # only the first commented default is replaced; later ones can sit inside
     # a commented-out example block, such as sshd_config's Match stanza.
