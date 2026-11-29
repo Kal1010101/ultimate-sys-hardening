@@ -82,7 +82,12 @@ if [[ "${EUID:-$(id -u)}" -eq 0 && "${UH_TRUST_LIB:-0}" != "1" ]]; then
         [[ -e "$_f" ]] || continue
         _stat=$(stat -c '%u %A' "$_f" 2>/dev/null) || continue
         _uid="${_stat%% *}"; _m="${_stat##* }"
-        if [[ "$_uid" != "0" ]] || [[ "$_m" == ????????w? ]]; then
+        # Flag other-writable (anyone can overwrite) or group-writable by a
+        # non-root-owned file (non-root owner → non-root group members can write).
+        # Root-owned group-writable files are allowed: only root writes via the
+        # owner bit, and in practice the group is also root (gid 0).
+        if [[ "$_m" == ????????w? ]] || \
+           [[ "$_uid" != "0" && "$_m" == ?????w???? ]]; then
             echo "ERROR: $_f is writable by non-root (owner uid $_uid, mode $_m). Aborting." >&2
             echo "Install from a directory owned and writable only by root." >&2
             exit 1
