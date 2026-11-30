@@ -370,7 +370,11 @@ run_cis_checks() {
             owner=$(stat -c "%U:%G" "$file" 2>/dev/null || true)
             [[ -z "$owner" || " $allowed " == *" $owner "* ]] || owner_ok=false
         fi
-        if [[ -n "$actual" ]] && [[ "$actual" -le "$want" ]] 2>/dev/null && [[ "$owner_ok" == true ]]; then
+        # Stricter = no bit set that the wanted mode lacks; a numeric compare
+        # would pass 604.
+        local mode_ok=false
+        [[ "$actual" =~ ^[0-7]+$ ]] && (( (8#$actual & ~8#$want) == 0 )) && mode_ok=true
+        if [[ "$mode_ok" == true && "$owner_ok" == true ]]; then
             record_check "$file permissions are $want or stricter" "true"
         elif [[ "$owner_ok" == false ]]; then
             record_check "$file permissions are $want or stricter" "false" "Currently $actual, owned by $owner (expected ${allowed// / or })"

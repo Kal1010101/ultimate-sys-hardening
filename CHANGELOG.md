@@ -15,6 +15,8 @@ and the project follows [Semantic Versioning](https://semver.org).
   also require the right owner: root:root, or root:shadow for shadow and
   gshadow. A file with a strict mode but another owner used to pass. Linux
   only. The check count and labels are unchanged.
+- "640 or stricter" now means no permission bit beyond 640. It compared modes
+  as plain numbers, so 604 (readable and writable by everyone) passed.
 
 ### Changed
 - Each compliance check carries its source: `cis`, `stig` or `hardening`.
