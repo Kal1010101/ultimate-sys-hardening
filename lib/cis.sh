@@ -61,6 +61,24 @@ cis_check_module() {
     esac
 }
 
+# Where a check's requirement comes from: cis (a CIS Benchmark control), stig
+# (a DISA STIG control CIS does not have) or hardening (this tool's own
+# choice). Every scored check counts the same in the score, so the reports say
+# which of them are not CIS. A check not listed is hardening.
+cis_check_source() {
+    case "$1" in
+        "SSH password authentication disabled"|"sshd_config present"|"fail2ban is running"|"No audit events lost")
+                                  echo "hardening" ;;
+        "Kernel log restricted to root"|"Kernel pointers hidden")
+                                  echo "stig" ;;
+        *"separate partition"*|"/tmp mounted "*|"SSH "*|"auditd is running"|"Firewall is active"|\
+        "ASLR fully enabled"|"IP forwarding disabled"|"TCP SYN cookies enabled"|"SUID core dumps disabled"|\
+        "Password max age"*|*"permissions are"*|*"is enforcing"|*" blacklisted")
+                                  echo "cis" ;;
+        *)                        echo "hardening" ;;
+    esac
+}
+
 # Module key -> "module N (Name)", for remediation text.
 _cis_module_hint_text() {
     case "$1" in
@@ -415,6 +433,15 @@ print_cis_score() {
     if (( waived > 0 )); then
         echo -e "${CYAN}  ${INFO} ${waived} check(s) waived, not scored (listed above with the reason)${NC}"
     fi
+    local entry non_cis=0
+    for entry in "${CHECK_RESULTS[@]}"; do
+        _cis_split_result "$entry"
+        [[ "$CIS_R_PASSED" == true || "$CIS_R_PASSED" == false ]] || continue
+        [[ "$(cis_check_source "$CIS_R_LABEL")" == cis ]] || non_cis=$((non_cis + 1))
+    done
+    if (( non_cis > 0 )); then
+        echo -e "${CYAN}  ${INFO} ${non_cis} of ${total} scored check(s) are not CIS controls (STIG or this tool's own); --json shows each check's source${NC}"
+    fi
     echo -e "${CYAN}══════════════════════════════════════════════════════════════════${NC}"
     return 0
 }
@@ -514,12 +541,13 @@ cis_report_json() {
             unchecked) status=not_checked ;;
             *)      status=fail ;;
         esac
-        printf '%s\n    {"id": %s, "title": %s, "status": "%s", "passed": %s, "detail": %s, "module": %s, "remediation": %s}' \
+        printf '%s\n    {"id": %s, "title": %s, "status": "%s", "passed": %s, "source": %s, "detail": %s, "module": %s, "remediation": %s}' \
             "$sep" \
             "$(_json_string "$(_cis_check_id "$CIS_R_LABEL")")" \
             "$(_json_string "$CIS_R_LABEL")" \
             "$status" \
             "$([[ "$CIS_R_PASSED" == true ]] && echo true || echo false)" \
+            "$(_json_string "$(cis_check_source "$CIS_R_LABEL")")" \
             "$(_json_string "$CIS_R_DETAIL")" \
             "$(_json_string "$CIS_R_MODULE")" \
             "$(_json_string "$CIS_R_HINT")"
@@ -535,7 +563,7 @@ cis_report_sarif() {
     for entry in "${CHECK_RESULTS[@]}"; do
         _cis_split_result "$entry"
         id=$(_cis_check_id "$CIS_R_LABEL")
-        rules+="${rule_sep}"$'\n'"            {\"id\": $(_json_string "$id"), \"shortDescription\": {\"text\": $(_json_string "$CIS_R_LABEL")}}"
+        rules+="${rule_sep}"$'\n'"            {\"id\": $(_json_string "$id"), \"shortDescription\": {\"text\": $(_json_string "$CIS_R_LABEL")}, \"properties\": {\"source\": $(_json_string "$(cis_check_source "$CIS_R_LABEL")")}}"
         rule_sep=","
         [[ "$CIS_R_PASSED" == true ]] && continue
         location=$(_cis_check_location "$CIS_R_LABEL" "$CIS_R_DETAIL")

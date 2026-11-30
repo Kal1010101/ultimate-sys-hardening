@@ -13,6 +13,11 @@ and the project follows [Semantic Versioning](https://semver.org).
   first match is used.
 
 ### Changed
+- Each compliance check carries its source: `cis`, `stig` or `hardening`.
+  `--json` has a `source` field per check, SARIF rules a `source` property,
+  and the score footer says how many scored checks are not CIS controls
+  (kernel log and pointer restrictions are STIG; SSH password authentication,
+  fail2ban and lost audit events are this tool's own).
 - The profile screen shows each profile as a card that says who it is for
   and what it changes, in plain words rather than module numbers and umask
   values. When this host was hardened before, Enter keeps the profile used
