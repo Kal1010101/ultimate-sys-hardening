@@ -362,8 +362,18 @@ run_cis_checks() {
         local file="${spec%:*}" want="${spec##*:}"
         [[ -f "$file" ]] || continue
         local actual; actual=$(stat -c "%a" "$file" 2>/dev/null || stat -f "%Lp" "$file" 2>/dev/null)
-        if [[ -n "$actual" ]] && [[ "$actual" -le "$want" ]] 2>/dev/null; then
+        # Owner and group count too (CIS: root:root; shadow and gshadow may be
+        # root:shadow, as on Debian and Ubuntu). Linux only: the BSDs use wheel.
+        local owner="" owner_ok=true allowed="root:root"
+        [[ "$file" == */shadow || "$file" == */gshadow ]] && allowed="root:root root:shadow"
+        if is_linux; then
+            owner=$(stat -c "%U:%G" "$file" 2>/dev/null || true)
+            [[ -z "$owner" || " $allowed " == *" $owner "* ]] || owner_ok=false
+        fi
+        if [[ -n "$actual" ]] && [[ "$actual" -le "$want" ]] 2>/dev/null && [[ "$owner_ok" == true ]]; then
             record_check "$file permissions are $want or stricter" "true"
+        elif [[ "$owner_ok" == false ]]; then
+            record_check "$file permissions are $want or stricter" "false" "Currently $actual, owned by $owner (expected ${allowed// / or })"
         else
             record_check "$file permissions are $want or stricter" "false" "Currently $actual"
         fi

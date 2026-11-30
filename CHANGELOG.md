@@ -11,6 +11,10 @@ and the project follows [Semantic Versioning](https://semver.org).
   value wins, `Include` drop-ins count) instead of the last matching line of
   `/etc/ssh/sshd_config`. Where sshd cannot report, the file is read and its
   first match is used.
+- The `/etc/passwd`, `/etc/group`, `/etc/shadow` and `/etc/gshadow` checks
+  also require the right owner: root:root, or root:shadow for shadow and
+  gshadow. A file with a strict mode but another owner used to pass. Linux
+  only. The check count and labels are unchanged.
 
 ### Changed
 - Each compliance check carries its source: `cis`, `stig` or `hardening`.
