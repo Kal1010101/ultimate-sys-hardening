@@ -206,6 +206,10 @@ run_cis_checks() {
             "PermitEmptyPasswords:no:SSH empty passwords rejected"
             "MaxAuthTries:3:SSH MaxAuthTries is 3 or fewer"
         )
+        # What sshd enforces (sshd -T): first value wins, Include drop-ins and
+        # defaults count. Empty where sshd cannot report; the file is read then.
+        local ssh_effective=""
+        [[ -r "$cfg" ]] && ssh_effective=$(_sshd_effective_settings)
         for spec in "${ssh_expect[@]}"; do
             local key="${spec%%:*}"; local rest="${spec#*:}"
             local want="${rest%%:*}"; local label="${rest#*:}"
@@ -216,7 +220,12 @@ run_cis_checks() {
                 continue
             fi
             local actual
-            actual=$(grep -iE "^[[:space:]]*${key}[[:space:]]" "$cfg" 2>/dev/null | tail -1 | awk '{print $2}' || true)
+            if [[ -n "$ssh_effective" ]]; then
+                actual=$(_sshd_setting "$ssh_effective" "${key,,}")
+            else
+                # sshd keeps the first value it reads, so head -1, not tail -1.
+                actual=$(grep -iE "^[[:space:]]*${key}[[:space:]]" "$cfg" 2>/dev/null | head -1 | awk '{print $2}' || true)
+            fi
             if [[ "${actual,,}" == "${want,,}" ]]; then
                 record_check "$label" "true"
             else
