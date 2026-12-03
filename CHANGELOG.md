@@ -7,6 +7,9 @@ and the project follows [Semantic Versioning](https://semver.org).
 ## [Unreleased]
 
 ### Fixed
+- Module 3 (firewall) opens the port sshd listens on (`sshd -T`), not 22, on
+  ufw, firewalld and nftables. With sshd on another port, enabling the
+  default-deny firewall locked SSH out.
 - The SSH compliance checks score what sshd enforces (`sshd -T`: first
   value wins, `Include` drop-ins count) instead of the last matching line of
   `/etc/ssh/sshd_config`. Where sshd cannot report, the file is read and its
