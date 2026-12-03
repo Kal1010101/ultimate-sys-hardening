@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org).
 ## [Unreleased]
 
 ### Fixed
+- Module 16 (GRUB password) no longer makes every boot wait for the
+  password. GRUB asks for it before any entry not marked `--unrestricted`,
+  and Debian/Ubuntu's `/etc/grub.d/10_linux` marks none, so an unattended
+  reboot (a VPS after a kernel update) stayed at the prompt. The module now
+  adds `--unrestricted` to that file's `CLASS`, backed up for revert. Editing
+  entries and the GRUB shell still need the password. Reported by @btafoya.
 - Module 3 (firewall) opens the port sshd listens on (`sshd -T`), not 22, on
   ufw, firewalld and nftables. With sshd on another port, enabling the
   default-deny firewall locked SSH out. Reported by @btafoya.
