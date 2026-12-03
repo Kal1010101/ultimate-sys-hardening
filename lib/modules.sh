@@ -2953,6 +2953,20 @@ apply_grub_password() {
         echo "password_pbkdf2 root $hash"
     } >> "$custom"
 
+    # With a superuser set, GRUB asks for the password before running any entry
+    # not marked --unrestricted, and Debian/Ubuntu's 10_linux marks none: every
+    # boot waited at a password prompt, so an unattended VPS reboot stayed down.
+    # Editing entries and the GRUB shell stay password-protected.
+    local linux_script="${UH_GRUB_LINUX:-/etc/grub.d/10_linux}"   # UH_GRUB_LINUX: test hook
+    if [[ ! -f "$linux_script" ]]; then
+        log_warning "$linux_script not found — every boot may wait for the GRUB password; mark the boot entries --unrestricted by hand"
+    elif ! grep -q -- '--unrestricted' "$linux_script"; then
+        backup_file "$linux_script"
+        sed -i -E '0,/^CLASS="([^"]*)"$/s//CLASS="\1 --unrestricted"/' "$linux_script"
+        grep -q -- '--unrestricted' "$linux_script" \
+            || log_warning "Could not mark the entries in $linux_script --unrestricted — every boot may wait for the GRUB password"
+    fi
+
     update-grub >>"$LOG_FILE" 2>&1 \
         || grub2-mkconfig -o /boot/grub2/grub.cfg >>"$LOG_FILE" 2>&1 \
         || log_warning "GRUB config regeneration failed — run update-grub manually"

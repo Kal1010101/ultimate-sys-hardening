@@ -7,6 +7,12 @@ and the project follows [Semantic Versioning](https://semver.org).
 ## [Unreleased]
 
 ### Fixed
+- Module 16 (GRUB password) no longer makes every boot wait for the
+  password. GRUB asks for it before any entry not marked `--unrestricted`,
+  and Debian/Ubuntu's `/etc/grub.d/10_linux` marks none, so an unattended
+  reboot (a VPS after a kernel update) stayed at the prompt. The module now
+  adds `--unrestricted` to that file's `CLASS`, backed up for revert. Editing
+  entries and the GRUB shell still need the password.
 - The SSH compliance checks score what sshd enforces (`sshd -T`: first
   value wins, `Include` drop-ins count) instead of the last matching line of
   `/etc/ssh/sshd_config`. Where sshd cannot report, the file is read and its
