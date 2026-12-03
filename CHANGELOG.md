@@ -4,6 +4,13 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- Module 3 (firewall) opens the port sshd listens on (`sshd -T`), not 22, on
+  ufw, firewalld and nftables. With sshd on another port, enabling the
+  default-deny firewall locked SSH out. Reported by @btafoya.
+
 ## [2.8.2] — 2026-12-03
 
 ### Security

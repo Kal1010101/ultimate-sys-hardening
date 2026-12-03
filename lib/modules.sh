@@ -466,7 +466,16 @@ _fw_ufw() {
     fi
     ufw default deny incoming  >>"$LOG_FILE" 2>&1 || true
     ufw default allow outgoing >>"$LOG_FILE" 2>&1 || true
-    ufw allow ssh              >>"$LOG_FILE" 2>&1 || true
+    # The port sshd listens on: "allow ssh" is 22/tcp, and a host with sshd
+    # elsewhere was locked out the moment ufw was enabled.
+    local port
+    while read -r port; do
+        if [[ "$port" == 22 ]]; then
+            ufw allow ssh          >>"$LOG_FILE" 2>&1 || true
+        else
+            ufw allow "$port/tcp"  >>"$LOG_FILE" 2>&1 || true
+        fi
+    done < <(_sshd_ports)
     # Module 6 may have run first: enable loads ufw's sysctl file, which would
     # undo its values now and at every boot.
     [[ -f "$UH_SYSCTL_DROPIN" ]] && { _align_ufw_sysctl "$UH_SYSCTL_DROPIN" || true; }
@@ -659,6 +668,11 @@ _fw_firewalld() {
     # difference — the command was malformed regardless of timing.
     firewall-cmd --set-default-zone=drop         >>"$LOG_FILE" 2>&1 || true
     firewall-cmd --permanent --add-service=ssh   >>"$LOG_FILE" 2>&1 || true
+    # The ssh service is 22/tcp; sshd on another port needs that port too.
+    local port
+    while read -r port; do
+        [[ "$port" == 22 ]] || firewall-cmd --permanent --add-port="$port/tcp" >>"$LOG_FILE" 2>&1 || true
+    done < <(_sshd_ports)
     _fw_firewalld_reload
 
     # Verify the zone change actually took rather than trusting firewall-
@@ -723,7 +737,12 @@ _fw_nftables() {
     nft add rule  inet uh_filter input ip6 nexthdr icmpv6 icmpv6 type \
         '{ destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert }' \
         accept 2>/dev/null || true
-    nft add rule  inet uh_filter input tcp dport 22 accept 2>/dev/null || true
+    # The port(s) sshd listens on, not a fixed 22.
+    local ssh_ports port
+    ssh_ports=$(_sshd_ports)
+    for port in $ssh_ports; do
+        nft add rule inet uh_filter input tcp dport "$port" accept 2>/dev/null || true
+    done
 
     # Captured, not piped into grep -q: under pipefail nft can take SIGPIPE
     # when grep exits on the first match, and the check then fails at random.
@@ -734,11 +753,13 @@ _fw_nftables() {
     fi
     # Default-drop without the SSH accept locks out every new SSH login, and
     # saving it would bring the lockout back at every boot. Take the table out.
-    if ! grep -qE '^[[:space:]]*tcp dport 22 accept$' <<<"$loaded_chain"; then
-        nft delete table inet uh_filter 2>/dev/null || true
-        log_warning "nftables: the SSH accept rule did not load, so the firewall rules were removed again and nothing was saved — SSH stays reachable. Check $UH_LOG_PATH and run module 3 again"
-        return 0
-    fi
+    for port in $ssh_ports; do
+        if ! grep -qE "^[[:space:]]*tcp dport $port accept$" <<<"$loaded_chain"; then
+            nft delete table inet uh_filter 2>/dev/null || true
+            log_warning "nftables: the SSH accept rule did not load, so the firewall rules were removed again and nothing was saved — SSH stays reachable. Check $UH_LOG_PATH and run module 3 again"
+            return 0
+        fi
+    done
 
     # The rules above are live in the kernel already. What the service gates
     # is persistence: loading the config at boot. It is enabled for boot but
