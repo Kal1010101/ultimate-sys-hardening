@@ -6,6 +6,12 @@ and the project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+### Fixed
+- The SSH compliance checks score what sshd enforces (`sshd -T`: first
+  value wins, `Include` drop-ins count) instead of the last matching line of
+  `/etc/ssh/sshd_config`. Where sshd cannot report, the file is read and its
+  first match is used.
+
 ### Changed
 - The profile screen shows each profile as a card that says who it is for
   and what it changes, in plain words rather than module numbers and umask
