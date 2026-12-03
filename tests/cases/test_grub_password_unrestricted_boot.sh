@@ -18,7 +18,7 @@ W="${TMPDIR:-/tmp}/uh_grubunres_$$"; rm -rf "$W"; mkdir -p "$W/bin"
 trap 'rm -rf "$W"' EXIT
 export LOG_FILE="$W/run.log"
 
-for c in tee date grep cat sed mv rm mktemp chmod stat; do
+for c in tee date grep cat sed awk mv rm mktemp chmod stat; do
     ln -s "$(command -v "$c")" "$W/bin/$c"
 done
 printf '#!/bin/sh\ncat >/dev/null\necho "PBKDF2 hash of your password is grub.pbkdf2.sha512.10000.SALT.HASH"\n' \

@@ -2983,7 +2983,17 @@ apply_grub_password() {
         log_warning "$linux_script not found — every boot may wait for the GRUB password; mark the boot entries --unrestricted by hand"
     elif ! grep -q -- '--unrestricted' "$linux_script"; then
         backup_file "$linux_script"
-        sed -i -E '0,/^CLASS="([^"]*)"$/s//CLASS="\1 --unrestricted"/' "$linux_script"
+        # awk, not `sed -i -E '0,/pat/s//.../'`: GNU sed's 0,/pat/ range is not
+        # in busybox sed, so the alpine runs caught the old form as a no-op.
+        # The awk form works on busybox and GNU, and `cat >file` preserves the
+        # mode (update-grub skips 10_linux if it loses the executable bit).
+        local tmp
+        tmp=$(mktemp) && {
+            awk '!d && /^CLASS="[^"]*"$/ { sub(/"$/, " --unrestricted\""); d=1 } { print }' \
+                "$linux_script" > "$tmp" \
+                && cat "$tmp" > "$linux_script"
+            rm -f "$tmp"
+        }
         grep -q -- '--unrestricted' "$linux_script" \
             || log_warning "Could not mark the entries in $linux_script --unrestricted — every boot may wait for the GRUB password"
     fi
