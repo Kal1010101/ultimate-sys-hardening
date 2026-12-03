@@ -11,6 +11,9 @@ and the project follows [Semantic Versioning](https://semver.org).
   value wins, `Include` drop-ins count) instead of the last matching line of
   `/etc/ssh/sshd_config`. Where sshd cannot report, the file is read and its
   first match is used.
+- "640 or stricter" (and the other account-file mode checks) now means no
+  permission bit beyond the wanted mode. It compared modes as plain numbers,
+  so 604 (world-readable AND world-writable) passed because 604 < 640.
 
 ### Changed
 - The profile screen shows each profile as a card that says who it is for

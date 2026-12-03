@@ -344,7 +344,11 @@ run_cis_checks() {
         local file="${spec%:*}" want="${spec##*:}"
         [[ -f "$file" ]] || continue
         local actual; actual=$(stat -c "%a" "$file" 2>/dev/null || stat -f "%Lp" "$file" 2>/dev/null)
-        if [[ -n "$actual" ]] && [[ "$actual" -le "$want" ]] 2>/dev/null; then
+        # Stricter = no bit set that the wanted mode lacks; a numeric compare
+        # would pass 604 (world-readable AND world-writable) because 604 < 640.
+        local mode_ok=false
+        [[ "$actual" =~ ^[0-7]+$ ]] && (( (8#${actual} & ~8#${want}) == 0 )) && mode_ok=true
+        if [[ "$mode_ok" == true ]]; then
             record_check "$file permissions are $want or stricter" "true"
         else
             record_check "$file permissions are $want or stricter" "false" "Currently $actual"
