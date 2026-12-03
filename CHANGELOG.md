@@ -4,21 +4,30 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [2.8.2] — 2026-12-03
+
+### Security
+- "640 or stricter" (and the other account-file mode checks) now means no
+  permission bit beyond the wanted mode. It compared modes as plain numbers,
+  so 604 (world-readable AND world-writable) passed because 604 < 640.
+  Reported by @btafoya.
+- The account-file compliance checks (`/etc/passwd`, `/etc/shadow`,
+  `/etc/group`, `/etc/gshadow`) now require `root:root` ownership (or
+  `root:shadow` for shadow and gshadow, as on Debian and Ubuntu). A 640
+  `/etc/shadow` owned by an ordinary user used to pass; it now fails and
+  the detail names the wrong owner. Reported by @btafoya.
 
 ### Fixed
 - The SSH compliance checks score what sshd enforces (`sshd -T`: first
   value wins, `Include` drop-ins count) instead of the last matching line of
   `/etc/ssh/sshd_config`. Where sshd cannot report, the file is read and its
-  first match is used.
-- "640 or stricter" (and the other account-file mode checks) now means no
-  permission bit beyond the wanted mode. It compared modes as plain numbers,
-  so 604 (world-readable AND world-writable) passed because 604 < 640.
-- The account-file compliance checks (`/etc/passwd`, `/etc/shadow`,
-  `/etc/group`, `/etc/gshadow`) now require `root:root` ownership (or
-  `root:shadow` for shadow and gshadow, as on Debian and Ubuntu). A 640
-  `/etc/shadow` owned by an ordinary user used to pass; it now fails and
-  the detail names the wrong owner.
+  first match is used. Reported by @btafoya.
+- Paired negative tests for the CIS compliance checks (sysctl, MAC,
+  services, partitions, `/tmp` mount options, firewall, module blacklist,
+  password max age, lost audit events, missing `sshd_config`, file modes,
+  file ownership). Each check is now fed both a passing input and a
+  failing input, and both outcomes are asserted — the earlier suite only
+  proved the checks ran without errors.
 
 ### Changed
 - The profile screen shows each profile as a card that says who it is for
