@@ -348,8 +348,18 @@ run_cis_checks() {
         # would pass 604 (world-readable AND world-writable) because 604 < 640.
         local mode_ok=false
         [[ "$actual" =~ ^[0-7]+$ ]] && (( (8#${actual} & ~8#${want}) == 0 )) && mode_ok=true
-        if [[ "$mode_ok" == true ]]; then
+        # Owner and group count too (CIS: root:root; shadow and gshadow may be
+        # root:shadow, as on Debian and Ubuntu). Linux only: the BSDs use wheel.
+        local owner="" owner_ok=true allowed="root:root"
+        [[ "$file" == */shadow || "$file" == */gshadow ]] && allowed="root:root root:shadow"
+        if is_linux; then
+            owner=$(stat -c "%U:%G" "$file" 2>/dev/null || true)
+            [[ -z "$owner" || " $allowed " == *" $owner "* ]] || owner_ok=false
+        fi
+        if [[ "$mode_ok" == true && "$owner_ok" == true ]]; then
             record_check "$file permissions are $want or stricter" "true"
+        elif [[ "$owner_ok" == false ]]; then
+            record_check "$file permissions are $want or stricter" "false" "Currently $actual, owned by $owner (expected ${allowed// / or })"
         else
             record_check "$file permissions are $want or stricter" "false" "Currently $actual"
         fi

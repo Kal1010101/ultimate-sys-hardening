@@ -14,6 +14,11 @@ and the project follows [Semantic Versioning](https://semver.org).
 - "640 or stricter" (and the other account-file mode checks) now means no
   permission bit beyond the wanted mode. It compared modes as plain numbers,
   so 604 (world-readable AND world-writable) passed because 604 < 640.
+- The account-file compliance checks (`/etc/passwd`, `/etc/shadow`,
+  `/etc/group`, `/etc/gshadow`) now require `root:root` ownership (or
+  `root:shadow` for shadow and gshadow, as on Debian and Ubuntu). A 640
+  `/etc/shadow` owned by an ordinary user used to pass; it now fails and
+  the detail names the wrong owner.
 
 ### Changed
 - The profile screen shows each profile as a card that says who it is for
