@@ -4,7 +4,7 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [2.8.3] — 2026-12-03
 
 ### Fixed
 - Module 16 (GRUB password) no longer makes every boot wait for the
