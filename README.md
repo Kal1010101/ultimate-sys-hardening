@@ -422,33 +422,17 @@ reporting, fleet management and a few extra hardening modules on top.
 
 What the free tier looks like:
 
-<div align="center">
-<table>
-<tr>
-<td align="center" width="25%">
-  <a href="docs/images/readme/profile-menu.png"><img src="docs/images/readme/profile-menu.png" width="200"
-     alt="The profile screen: two cards, Modern for shared servers (no forced password changes, compilers stay available, team members can edit each other's files) and CIS for audits and locked-down servers (passwords expire after 365 days, compiler restriction in apply all, new files private to their owner)."></a>
-  <br><sub><b>Pick a profile</b><br>modern or CIS, in plain words</sub>
-</td>
-<td align="center" width="25%">
-  <a href="docs/images/readme/distro-menu.png"><img src="docs/images/readme/distro-menu.png" width="200"
-     alt="The platform selection menu: eight Linux families and five Unix/BSD systems, with auto-detect as the recommended default."></a>
-  <br><sub><b>Pick a platform</b><br>or let it auto-detect</sub>
-</td>
-<td align="center" width="25%">
-  <a href="docs/images/readme/overview.png"><img src="docs/images/readme/overview.png" width="200"
-     alt="The interactive menu listing 23 hardening modules. Each row carries a risk level and a live status tag: [enable ] where the settings are already in place, [disable] where they are not, and [N/A] for modules that cannot apply on this host."></a>
-  <br><sub><b>All 23 modules</b><br>status read live, never remembered</sub>
-</td>
-<td align="center" width="25%">
-  <a href="docs/images/readme/compliance-check.png"><img src="docs/images/readme/compliance-check.png" width="200"
-     alt="Read-only compliance output: passed checks, warnings explaining why each is not automatable, and a CIS score of 89 percent with 25 of 28 checks passed."></a>
-  <br><sub><b>Score it, change nothing</b><br>each failure names its fix</sub>
-</td>
-</tr>
-</table>
-<sub><i>Click any shot to open it full size.</i></sub>
-</div>
+<details>
+<summary>📸 Click to view screenshots</summary>
+
+| Section | Screenshot |
+|---------|------------|
+| Pick a profile: modern or CIS, in plain words | ![The profile screen: two cards, Modern for shared servers (no forced password changes, compilers stay available, team members can edit each other's files) and CIS for audits and locked-down servers (passwords expire after 365 days, compiler restriction in apply all, new files private to their owner).](docs/images/readme/profile-menu.png) |
+| Pick a platform, or let it auto-detect | ![The platform selection menu: eight Linux families and five Unix/BSD systems, with auto-detect as the recommended default.](docs/images/readme/distro-menu.png) |
+| All 23 modules, status read live, never remembered | ![The interactive menu listing 23 hardening modules. Each row carries a risk level and a live status tag: [enable ] where the settings are already in place, [disable] where they are not, and [N/A] for modules that cannot apply on this host.](docs/images/readme/overview.png) |
+| Score it, change nothing: each failure names its fix | ![Read-only compliance output: passed checks, warnings explaining why each is not automatable, and a CIS score of 89 percent with 25 of 28 checks passed.](docs/images/readme/compliance-check.png) |
+
+</details>
 
 The free tier stands on its own. Everything a single host needs is here and
 stays here: the 23 modules, the compliance checks with their results as JSON or
