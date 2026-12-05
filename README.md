@@ -423,15 +423,27 @@ reporting, fleet management and a few extra hardening modules on top.
 What the free tier looks like:
 
 <details>
-<summary>📸 Click to view screenshots</summary>
+<summary>Pick a profile: modern or CIS, in plain words</summary>
 
-| Section | Screenshot |
-|---------|------------|
-| Pick a profile: modern or CIS, in plain words | ![The profile screen: two cards, Modern for shared servers (no forced password changes, compilers stay available, team members can edit each other's files) and CIS for audits and locked-down servers (passwords expire after 365 days, compiler restriction in apply all, new files private to their owner).](docs/images/readme/profile-menu.png) |
-| Pick a platform, or let it auto-detect | ![The platform selection menu: eight Linux families and five Unix/BSD systems, with auto-detect as the recommended default.](docs/images/readme/distro-menu.png) |
-| All 23 modules, status read live, never remembered | ![The interactive menu listing 23 hardening modules. Each row carries a risk level and a live status tag: [enable ] where the settings are already in place, [disable] where they are not, and [N/A] for modules that cannot apply on this host.](docs/images/readme/overview.png) |
-| Score it, change nothing: each failure names its fix | ![Read-only compliance output: passed checks, warnings explaining why each is not automatable, and a CIS score of 89 percent with 25 of 28 checks passed.](docs/images/readme/compliance-check.png) |
+<img src="docs/images/readme/profile-menu.png" alt="The profile screen: two cards, Modern for shared servers (no forced password changes, compilers stay available, team members can edit each other&#x27;s files) and CIS for audits and locked-down servers (passwords expire after 365 days, compiler restriction in apply all, new files private to their owner).">
+</details>
 
+<details>
+<summary>Pick a platform, or let it auto-detect</summary>
+
+<img src="docs/images/readme/distro-menu.png" alt="The platform selection menu: eight Linux families and five Unix/BSD systems, with auto-detect as the recommended default.">
+</details>
+
+<details>
+<summary>All 23 modules, status read live, never remembered</summary>
+
+<img src="docs/images/readme/overview.png" alt="The interactive menu listing 23 hardening modules. Each row carries a risk level and a live status tag: [enable ] where the settings are already in place, [disable] where they are not, and [N/A] for modules that cannot apply on this host.">
+</details>
+
+<details>
+<summary>Score it, change nothing: each failure names its fix</summary>
+
+<img src="docs/images/readme/compliance-check.png" alt="Read-only compliance output: passed checks, warnings explaining why each is not automatable, and a CIS score of 89 percent with 25 of 28 checks passed.">
 </details>
 
 The free tier stands on its own. Everything a single host needs is here and
