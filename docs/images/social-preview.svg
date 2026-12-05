@@ -8,7 +8,7 @@
 
   <text x="80" y="128" font-family="DejaVu Sans Mono, monospace" font-size="22" letter-spacing="3" fill="#6e7d8d">OPEN SOURCE · MIT · PLAIN BASH</text>
   <text x="80" y="200" font-family="DejaVu Sans, sans-serif" font-size="68" font-weight="bold" fill="#e6edf3">Ultimate Hardening</text>
-  <text x="80" y="256" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#9aa7b4">CIS-aligned Linux hardening that fixes what it finds —</text>
+  <text x="80" y="256" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#9aa7b4">Linux hardening in Bash that fixes what it finds —</text>
   <text x="80" y="298" font-family="DejaVu Sans, sans-serif" font-size="30" fill="#9aa7b4">with backup, dry-run, and full revert.</text>
 
   <rect x="80" y="350" width="1120" height="210" rx="10" fill="#161b22" stroke="#232c38" stroke-width="2"/>

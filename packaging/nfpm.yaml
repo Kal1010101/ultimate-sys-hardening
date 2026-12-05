@@ -11,7 +11,7 @@ version: ${VERSION}
 section: admin
 priority: optional
 maintainer: Kal1010101 <ultimate-sys-hardening@protonmail.com>
-description: CIS-aligned Linux hardening with backup, dry-run and full revert.
+description: Linux hardening that fixes what it finds, with backup, dry-run and full revert.
 homepage: https://github.com/Kal1010101/ultimate-sys-hardening
 license: MIT
 depends:

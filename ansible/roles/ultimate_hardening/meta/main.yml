@@ -3,7 +3,7 @@ galaxy_info:
   role_name: ultimate_hardening
   author: Kal1010101
   description: >-
-    Run Ultimate Hardening on Linux hosts: CIS-aligned hardening with dry-run,
+    Run Ultimate Hardening on Linux hosts: hardening with dry-run,
     full revert and compliance results as JSON.
   license: MIT
   min_ansible_version: "2.14"
@@ -20,5 +20,5 @@ galaxy_info:
       versions: [all]
     - name: ArchLinux
       versions: [all]
-  galaxy_tags: [security, hardening, cis, compliance, linux]
+  galaxy_tags: [security, hardening, compliance, linux]
 dependencies: []

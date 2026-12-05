@@ -2,7 +2,7 @@
 
 # Ultimate Hardening
 
-**CIS-aligned Linux hardening that fixes what it finds — with backup, dry-run, and full revert.**
+**Linux hardening in Bash that fixes what it finds, with backup, dry-run and full revert.**
 
 [![Shell Lint](https://github.com/Kal1010101/ultimate-sys-hardening/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/Kal1010101/ultimate-sys-hardening/actions/workflows/shellcheck.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-E8A33D.svg)](LICENSE)
@@ -21,7 +21,7 @@
 
 <p align="center">
   <img src="docs/images/readme/demo.gif" width="900"
-       alt="Terminal demo: a dry-run previews the changes, the apply run backs up first and raises the CIS score from 40% to 81%, and --revert restores the original files">
+       alt="Terminal demo: a dry-run previews the changes, the apply run backs up first and raises the score from 40% to 81%, and --revert restores the original files">
   <br>
   <sub>Preview, apply, revert. Recorded on a throwaway Debian 12 VM with v2.6.1; lines are excerpts of the real output.</sub>
 </p>
@@ -31,7 +31,7 @@
 ## About this project
 
 Ultimate Hardening is a one-person open-source project: a Bash tool that audits a
-Linux host against CIS-aligned checks, applies the fixes, and can put everything
+Linux host against its built-in checks, applies the fixes, and can put everything
 back. It started as a personal tool and is built the way I would want a tool that
 runs as root on my own servers to be built.
 
@@ -156,7 +156,7 @@ from the same compliance checks `--cis-only` runs:
 | 5 | File permissions | Safe | `/etc/shadow`, `/etc/passwd`, sticky `/tmp` |
 | 6 | Kernel / network | Safe | 36 sysctl parameters, each with its CIS or STIG source in the file — ASLR, BPF and ptrace limits, SYN cookies, redirects, martians, IPv6 source routing and router adverts (left on where they give the host its IPv6 address). IP forwarding is left as it is on hosts that route traffic: container hosts and Kubernetes nodes (dockerd, containerd, podman, crio, kubelet, k3s, rke2, lxd, incusd), WireGuard or tun interfaces, or a sysctl file that turns forwarding on. The run says why, an interactive run asks first, and the CIS check reports it as waived. `UH_KEEP_FORWARDING=yes` or `no` decides for you. A key that a Kubernetes sysctl file also sets (RKE2's `60-rke2-cis.conf`, `90-kubelet.conf`) is left to it, and a warning names the fix when RKE2's CIS profile is set without that file |
 | 7 | Auditd | Safe | The CIS 6.3.3 rule groups (identity, sudoers and sudo log, time and network changes, logins and sessions, permission changes, failed access, deletions, MAC policy, module loading, mounts) plus one rule per setuid/setgid program; 32- and 64-bit syscalls, each checked against the kernel's table so none is rejected. `UH_AUDIT_IMMUTABLE=true` locks the rules until reboot (`-e 2`). The kernel's audit buffer is 8192 events, 32768 on container or Kubernetes hosts, where container starts and mounts come in bursts (`UH_AUDIT_BACKLOG` sets it); the compliance check reports any events the kernel dropped |
-| 8 | Password policy | Safe | `login.defs` only — **PAM is never modified**. cis: maximum password age 365 days, as in current CIS Benchmarks; modern: no forced expiry (NIST SP 800-63B-4), and the age check is reported as waived. Applies to accounts created afterwards |
+| 8 | Password policy | Safe | `login.defs` only — **PAM is never modified**. cis: maximum password age 365 days; modern: no forced expiry (NIST SP 800-63B-4), and the age check is reported as waived. Applies to accounts created afterwards |
 | 9 | SUID/SGID | **High** | Strips SUID outside a safe list, inventory recorded |
 | 10 | AIDE | Safe | File integrity baseline + daily cron check |
 | 11 | rkhunter | Safe | Rootkit scanner with daily scan |
@@ -269,7 +269,7 @@ directly with `sudo UH_USB_STORAGE_BLACKLIST=false ./src/free/ultimate_hardening
 Two targets for the same engine. The interactive menu opens on a profile
 screen; P in the hardening menu goes back to it, and Q there quits.
 
-| Module | modern — shared/multi-user servers | cis — CIS Benchmark defaults |
+| Module | modern — shared/multi-user servers | cis — audits and locked-down servers |
 |---|---|---|
 | 8 Password policy | no forced expiry (NIST SP 800-63B-4); the age check is reported as `waived` | maximum age 365 days; the check passes or fails |
 | 20 Compiler access | left out of "apply all" (24/25), still in the menu | included in "apply all" |
@@ -443,7 +443,7 @@ What the free tier looks like:
 <details>
 <summary>Score it, change nothing: each failure names its fix</summary>
 
-<img src="docs/images/readme/compliance-check.png" alt="Read-only compliance output: passed checks, warnings explaining why each is not automatable, and a CIS score of 89 percent with 25 of 28 checks passed.">
+<img src="docs/images/readme/compliance-check.png" alt="Read-only compliance output: passed checks, warnings explaining why each is not automatable, and a score of 89 percent with 25 of 28 checks passed.">
 </details>
 
 The free tier stands on its own. Everything a single host needs is here and
@@ -464,7 +464,7 @@ those tiers, which are coming soon.
 
 | Standard | Status |
 |----------|--------|
-| CIS Benchmarks | CIS-**aligned** checks. Not a certified CIS-CAT implementation. |
+| CIS Benchmarks | Not certified, and not an assessment against any Benchmark. The checks and the score are the tool's own. |
 | Automated remediation | Available |
 | Continuous compliance / drift | Enterprise |
 | OpenSCAP | Enterprise — wraps `oscap`, folds results into reports |

@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OjSzvCFQeAzR2DdTueMaoZGtz5mYn0FIS/SXcVKrlHE='; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ultimate Hardening — CIS-aligned Linux security automation</title>
+<title>Ultimate Hardening — Linux hardening that fixes what it finds</title>
 <meta name="description" content="Open-source Linux hardening automation for Debian, Ubuntu, RHEL, Arch, SUSE, Alpine and more, plus macOS and the BSDs. 23 security modules, dry-run preview, full revert, PAM-safe. Pro and Enterprise tiers, coming soon, add reporting, scheduling, OpenSCAP scanning and multi-host compliance.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
 <style>
@@ -279,7 +279,7 @@
 <div class="wrap hero">
   <h1>Harden a Linux box in minutes.<br><span class="accent">Undo it in seconds.</span></h1>
   <p class="sub">
-    CIS-aligned security automation for Debian, RHEL, Arch, SUSE, Alpine, Void, Gentoo
+    Security automation for Debian, RHEL, Arch, SUSE, Alpine, Void, Gentoo
     and NixOS, plus macOS and the BSDs.
     23 hardening modules, a preview mode that shows every change before it happens,
     and a full revert path for when something goes wrong.
@@ -527,8 +527,8 @@
     </p>
 
     <div class="grid g3" style="margin-bottom:26px">
-      <div class="card"><h3><span class="ico">📊</span> CIS-aligned</h3>
-        <p>Built-in checks follow CIS Benchmark guidance for Linux. This is alignment, not a CIS certification, and the built-in scorer is not an accredited assessment.</p></div>
+      <div class="card"><h3><span class="ico">📊</span> Built-in checks</h3>
+        <p>28 read-only checks of common Linux hardening settings, with a score. The checks and the score are the tool's own: not a certification, and not an accredited assessment.</p></div>
       <div class="card"><h3><span class="ico">🎯</span> OpenSCAP scanning <span class="badge ok" style="margin-left:4px">Enterprise</span><span class="badge" style="margin-left:4px">Coming soon</span></h3>
         <p>Runs <code class="inline">oscap</code> against the official SCAP Security Guide, so you get a real, assessable result under an official profile such as DISA STIG — not the tool's own interpretation of one.</p></div>
       <div class="card"><h3><span class="ico">🗺️</span> NIST 800-53 crosswalk <span class="badge ok" style="margin-left:4px">Enterprise</span><span class="badge" style="margin-left:4px">Coming soon</span></h3>
@@ -572,7 +572,7 @@
         <ul>
           <li>All 23 hardening modules</li>
           <li>Interactive menu with live status</li>
-          <li>Built-in CIS benchmark checks</li>
+          <li>Built-in read-only checks with a score</li>
           <li>Dry-run preview mode</li>
           <li>Automatic backup &amp; full revert</li>
           <li>26 platforms — 8 Linux families, macOS and the BSDs</li>
@@ -648,8 +648,8 @@
         <tbody>
           <tr><td class="feat">Hardening modules</td><td class="y">23</td><td class="y">23</td><td class="y">23</td></tr>
           <tr><td class="feat">Dry-run &amp; full revert</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td class="feat">Built-in CIS checks</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
-          <tr><td class="feat">CIS results as JSON / SARIF (<code>--json</code>, <code>--sarif</code>)</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td class="feat">Built-in checks with a score</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+          <tr><td class="feat">Check results as JSON / SARIF (<code>--json</code>, <code>--sarif</code>)</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">Skip single settings (<code>UH_SKIP_SETTINGS</code>)</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">One-step fix for each failed check (Free applies all 23 modules)</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
           <tr><td class="feat">HTML compliance report</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
@@ -702,8 +702,8 @@
 
     <div class="callout" style="margin-top:26px">
       <strong>Honest scope notes.</strong>
-      <b>CIS-aligned is not CIS-certified.</b> The built-in checks follow CIS guidance
-      but are not an accredited assessment; the Enterprise OpenSCAP scan runs against
+      <b>The built-in score is not a certification.</b> It measures the tool's own checks
+      and is not an accredited assessment; the Enterprise OpenSCAP scan runs against
       official SCAP content for an auditor-recognised result.
       <b>The NIST crosswalk is a mapping, not an assessment.</b> It records which
       modules contribute to a control and how many are in place here. A control is
@@ -740,7 +740,7 @@
       first, and preview with <code class="inline">--dry-run</code> before applying.</p></details>
 
     <details><summary>Is this CIS certified?</summary>
-      <p>No, and anything claiming otherwise deserves scrutiny. The built-in checks are CIS-<em>aligned</em>.
+      <p>No, and anything claiming otherwise deserves scrutiny. The built-in checks and their score are the tool's own.
       For an assessable, auditor-recognised result against an official profile, the Enterprise tier runs OpenSCAP
       against the official SCAP Security Guide content.</p></details>
 

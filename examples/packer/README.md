@@ -7,7 +7,7 @@ Packer build without a plugin.
 
 | File | Purpose |
 |------|---------|
-| `ubuntu-hardened.pkr.hcl` | Builds a CIS-hardened Ubuntu 24.04 AMI and fails the build if the score drops below 80% |
+| `ubuntu-hardened.pkr.hcl` | Builds a hardened Ubuntu 24.04 AMI and fails the build if the score drops below 80% |
 
 ## The pattern
 
@@ -41,7 +41,7 @@ data "aws_ami" "hardened" {
 
   filter {
     name   = "name"
-    values = ["ubuntu-24.04-cis-hardened-*"]
+    values = ["ubuntu-24.04-hardened-*"]
   }
 }
 

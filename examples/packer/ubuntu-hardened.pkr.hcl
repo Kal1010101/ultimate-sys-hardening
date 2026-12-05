@@ -1,8 +1,8 @@
 # =============================================================================
 #  Ultimate Hardening — Packer golden image example
 #
-#  Builds a CIS-hardened Ubuntu 24.04 AMI by running the free-tier script
-#  as a shell provisioner, then verifying the resulting CIS score.
+#  Builds a hardened Ubuntu 24.04 AMI by running the free-tier script
+#  as a shell provisioner, then verifying the resulting score.
 #
 #  Usage:
 #    packer init  ubuntu-hardened.pkr.hcl
@@ -33,7 +33,7 @@ source "amazon-ebs" "ubuntu" {
   region        = var.region
   instance_type = "t3.small"
   ssh_username  = "ubuntu"
-  ami_name      = "ubuntu-24.04-cis-hardened-{{timestamp}}"
+  ami_name      = "ubuntu-24.04-hardened-{{timestamp}}"
 
   source_ami_filter {
     filters = {
@@ -46,15 +46,14 @@ source "amazon-ebs" "ubuntu" {
   }
 
   tags = {
-    Name       = "ubuntu-24.04-cis-hardened"
+    Name       = "ubuntu-24.04-hardened"
     Hardening  = "ultimate-sys-hardening"
-    Compliance = "CIS-aligned"
     BuildDate  = "{{timestamp}}"
   }
 }
 
 build {
-  name    = "cis-hardened-ubuntu"
+  name    = "hardened-ubuntu"
   sources = ["source.amazon-ebs.ubuntu"]
 
   # 1. Fetch the hardening script
@@ -93,8 +92,8 @@ build {
       "set -euo pipefail",
       "sudo bash /tmp/uh/src/free/ultimate_hardening.sh --auto-mode --cis-only | tee /tmp/cis.txt",
       "score=$(grep -oP 'CIS Score: \\K[0-9]+' /tmp/cis.txt | head -1)",
-      "echo \"Final CIS score: $${score}%\"",
-      "if [ \"$${score}\" -lt 80 ]; then echo 'FAIL: CIS score below 80% threshold'; exit 1; fi",
+      "echo \"Final score: $${score}%\"",
+      "if [ \"$${score}\" -lt 80 ]; then echo 'FAIL: score below 80% threshold'; exit 1; fi",
     ]
   }
 

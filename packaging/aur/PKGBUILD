@@ -2,7 +2,7 @@
 pkgname=ultimate-hardening
 pkgver=2.8.0
 pkgrel=1
-pkgdesc='CIS-aligned Linux hardening with backup, dry-run and full revert'
+pkgdesc='Linux hardening that fixes what it finds, with backup, dry-run and full revert'
 arch=('any')
 url='https://github.com/Kal1010101/ultimate-sys-hardening'
 license=('MIT')
