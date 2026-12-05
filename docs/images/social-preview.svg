@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
-  <!-- GitHub social preview (Settings → Social preview). Colours are the site's
-       palette from docs/index.html. Render: rsvg-convert -o social-preview.png social-preview.svg -->
+  <!-- Earlier design of the GitHub social preview, kept for reference. Since
+       2026-12-04 social-preview.png is a separate banner (no CIS wording, real
+       "Backup:" output line) and is not rendered from this file. Colours are the
+       site's palette from docs/index.html. -->
   <rect width="1280" height="640" fill="#0d1117"/>
   <rect x="0" y="0" width="1280" height="6" fill="#3fb950"/>
 
@@ -19,5 +21,5 @@
     <text x="108" y="526"><tspan fill="#3fb950">$</tspan><tspan fill="#e6edf3"> sudo ultimate-harden --revert</tspan><tspan fill="#6e7d8d">                # undo</tspan></text>
   </g>
 
-  <text x="80" y="606" font-family="DejaVu Sans Mono, monospace" font-size="20" fill="#39c5cf">22 modules · 26 platforms · tested on 10 distros every push</text>
+  <text x="80" y="606" font-family="DejaVu Sans Mono, monospace" font-size="20" fill="#39c5cf">23 modules · 26 platforms · tested on 10 distros every push</text>
 </svg>
