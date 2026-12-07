@@ -55,10 +55,12 @@ It writes to two places, set in `.env`:
 - `DB_DATA_LOCATION` — the PostgreSQL data, which holds all the metadata
   (albums, faces, the GPS coordinates mentioned above).
 
-Treat both as private, owned by one account and readable by no one else:
+Treat both as private, owned by one account and readable by no one else. Run
+this from the directory with your `docker-compose.yml`, with the two paths from
+`.env` in place of the placeholders:
 
 ```bash
-chmod 700 "$UPLOAD_LOCATION" "$DB_DATA_LOCATION"
+chmod 700 "<UPLOAD_LOCATION>" "<DB_DATA_LOCATION>"
 ```
 
 Pin the version while you are in `.env`. Immich's default tag follows the latest
@@ -218,20 +220,24 @@ other restores nothing. Back up both, and keep them off the host.
 Immich can dump the database on a schedule to `UPLOAD_LOCATION/backups`, managed
 under Administration → Settings. Useful, but **it does not warn you if a dump
 fails**, so do not let it be your only backup. A manual dump, which you can
-script and monitor yourself:
+script and monitor yourself. `DB_USERNAME` and `DB_DATABASE_NAME` are the values
+in your `.env`:
 
 ```bash
-docker exec -t immich_postgres \
-  pg_dump --clean --if-exists --username="$DB_USERNAME" "$DB_DATABASE_NAME" \
+docker exec immich_postgres \
+  pg_dump --clean --if-exists --username="<DB_USERNAME>" "<DB_DATABASE_NAME>" \
   | gzip > "immich-db-$(date +%F).sql.gz"
 ```
 
+Leave out `-t`: a terminal in the pipe mixes carriage returns into the dump.
+
 For the files, back up the whole of `UPLOAD_LOCATION` — the `library/`,
 `upload/` and `profile/` folders are the ones you cannot regenerate. Encrypt the
-result and store it somewhere other than this host:
+result and store it somewhere other than this host. From the directory with
+your `docker-compose.yml`, with the path from `.env`:
 
 ```bash
-tar czf - -C "$(dirname "$UPLOAD_LOCATION")" "$(basename "$UPLOAD_LOCATION")" \
+tar czf - "<UPLOAD_LOCATION>" \
   | gpg --symmetric --cipher-algo AES256 \
   > "immich-files-$(date +%F).tar.gz.gpg"
 ```
