@@ -60,7 +60,7 @@ only needs the two values above to do it:
 docker run --rm \
   -e SECRET_KEY_BASE="<the value from above>" \
   -e OTP_SECRET="<the value from above>" \
-  ghcr.io/mastodon/mastodon:latest bin/rails db:encryption:init
+  ghcr.io/mastodon/mastodon:v5.0.0 bin/rails db:encryption:init
 ```
 
 That prints three lines — `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`,
@@ -71,7 +71,7 @@ the same way:
 ```bash
 docker run --rm \
   -e SECRET_KEY_BASE="<...>" -e OTP_SECRET="<...>" \
-  ghcr.io/mastodon/mastodon:latest bin/rake mastodon:webpush:generate_vapid_key
+  ghcr.io/mastodon/mastodon:v5.0.0 bin/rake mastodon:webpush:generate_vapid_key
 ```
 
 Copy every line of output into `.env.production`. Then protect the file — it is
@@ -111,9 +111,17 @@ A minimal Caddy site, which also gets and renews the certificate:
 
 ```
 social.example.com {
-    reverse_proxy 127.0.0.1:3000
+    handle /api/v1/streaming* {
+        reverse_proxy 127.0.0.1:4000
+    }
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
 }
 ```
+
+The streaming path has to go to port 4000. Without it, the site loads but
+timelines and notifications stop updating live.
 
 Mastodon also ships a reference nginx config in `dist/nginx.conf`; if you use
 nginx, start from that rather than writing one from scratch, because it already
@@ -179,14 +187,18 @@ meant to take part in the open fediverse.
 
 ## 6. Back up the database and the secrets together
 
-PostgreSQL holds the whole instance — accounts, posts, direct messages. Dump it,
-and keep the dump off the host:
+PostgreSQL holds the whole instance — accounts, posts, direct messages. Dump it
+from the directory with your `docker-compose.yml`, and keep the dump off the
+host. `DB_USER` and `DB_NAME` are the values in your `.env.production`:
 
 ```bash
-docker exec -t mastodon-db \
-  pg_dump --clean --if-exists --username="$POSTGRES_USER" "$POSTGRES_DB" \
+docker compose exec -T db \
+  pg_dump --clean --if-exists --username="<DB_USER>" "<DB_NAME>" \
   | gzip > "mastodon-db-$(date +%F).sql.gz"
 ```
+
+`docker compose exec` finds the `db` service whatever Compose named the
+container, and `-T` keeps a terminal from mixing carriage returns into the dump.
 
 Back up `.env.production` alongside it. Without that file the dump cannot be
 read, because the Active Record keys that decrypt it live there — so store the
@@ -211,7 +223,7 @@ A larger instance usually moves media to S3 or a compatible store. If you do:
   storing the whole fediverse's images indefinitely:
 
 ```bash
-docker exec -t mastodon-web bin/tootctl media remove --days 14
+docker compose exec web bin/tootctl media remove --days 14
 ```
 
 ## 8. Update deliberately
