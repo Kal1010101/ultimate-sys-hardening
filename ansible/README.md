@@ -36,7 +36,7 @@ run would make on each host.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `uh_mode` | `dry-run` | `dry-run`, `apply`, or `cis` (read-only compliance checks) |
+| `uh_mode` | `dry-run` | `dry-run`, `apply`, or `check` (read-only compliance checks; the old name `cis` still works) |
 | `uh_safe_only` | `true` | With `apply`, leave out the two High-risk modules (9, 16) |
 | `uh_install_method` | `package` | `package`, `git` (checkout of the release tag in `uh_git_dest`), or `none` (use the tool already at `uh_command`) |
 | `uh_version` | the release this role came with | Release to install |
@@ -46,8 +46,8 @@ run would make on each host.
 | `uh_report_dir` | `""` | Folder on the controller for one `<host>.json` compliance file per host (mode 0600) |
 | `uh_reboot_when_required` | `false` | Reboot when a run upgraded the kernel (the tool never reboots by itself) |
 
-The role sets `uh_cis` (the compliance results) and `uh_reboot_required` as
-facts for later tasks.
+The role sets `uh_checks` (the compliance results) and `uh_reboot_required` as
+facts for later tasks. `uh_cis`, the old name of `uh_checks`, is still set.
 
 ## Pinning what gets installed
 

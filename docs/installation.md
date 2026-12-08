@@ -30,7 +30,7 @@ undone. The `.apk` and Arch packages are unsigned: install them with `apk add --
 ```bash
 sudo ultimate-harden                          # interactive menu
 sudo ultimate-harden --dry-run --auto-mode    # preview everything, change nothing
-sudo ultimate-harden --cis-only               # score the system, change nothing
+sudo ultimate-harden --check-only             # score the system, change nothing
 sudo ultimate-harden --revert                 # undo the most recent run
 ```
 

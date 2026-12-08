@@ -1,13 +1,13 @@
 #!/bin/bash
-# Module 19 must make the CIS filesystem set unloadable as well as the
+# Module 19 must make the uncommon filesystem set unloadable as well as the
 # protocols — and must not blacklist squashfs on a host that needs it.
 #
-# The uncommon filesystems (CIS 1.1.1.x) were simply absent: the module covered
+# The uncommon filesystems were simply absent: the module covered
 # only DCCP/SCTP/RDS/TIPC, so cramfs, hfs, jffs2, udf and the rest stayed
 # loadable on every hardened host. squashfs is the one entry on that list that
 # breaks a working system — every snap package is a squashfs image, so
 # blacklisting it on a host with snapd means no snap mounts after the next
-# boot. CIS notes the exception; this pins that we detect it.
+# boot. Hardening guides note the exception; this pins that we detect it.
 #
 # Stubs are shell FUNCTIONS, deliberately. lib/core.sh prepends the system
 # directories to PATH when it is sourced, so a stub directory put on PATH
@@ -31,7 +31,7 @@ dry=$(bash -c "set -uo pipefail
     source '$REPO/lib/core.sh'; source '$REPO/lib/platform.sh'; source '$REPO/lib/modules.sh'
     DISTRO_TYPE=debian; DRY_RUN=true
     apply_unused_protocols" 2>&1)
-assert_output_contains "$dry" 'cramfs' "module 19 covers the CIS uncommon filesystems at all"
+assert_output_contains "$dry" 'cramfs' "module 19 covers the uncommon filesystems at all"
 assert_output_contains "$dry" 'dccp'   "and still covers the unused protocols"
 
 # $1 = extra shell before the call (fake snapd, loaded modules, dry run).
@@ -77,7 +77,7 @@ assert_file_contains "$hw_conf" "^blacklist bluetooth$" "UH_BLACKLIST_BLUETOOTH=
 out=$(run_mod "_squashfs_required() { return 1; }; UH_BLACKLIST_BLUETOOTH=maybe")
 assert_file_not_contains "$hw_conf" "bluetooth" "an invalid UH_BLACKLIST_BLUETOOTH leaves bluetooth alone"
 assert_output_contains "$out" "UH_BLACKLIST_BLUETOOTH='maybe' is not true/false" "and says why"
-# `install X /bin/false` alone still allows an explicit `modprobe X`; CIS asks
+# `install X /bin/false` alone still allows an explicit `modprobe X`; guides ask
 # for both lines, and the original file had only the first.
 assert_file_contains "$proto_conf" "^install dccp /bin/false$" "protocols keep their install directive too"
 assert_output_contains "$out" 'filesystems \(' "the summary names the filesystems it blacklisted"
@@ -114,7 +114,7 @@ assert_file_absent "$fs_conf" "a dry run writes no filesystems file"
 out=$(run_mod "DRY_RUN=true; _squashfs_required() { return 0; }")
 assert_output_contains "$out" 'squashfs' "a dry run on a snapd host says squashfs will be left alone"
 
-# --- the CIS check reads a large modprobe config correctly ------------------
+# --- the compliance check reads a large modprobe config correctly ------------------
 # A real host's `modprobe --showconfig` runs to tens of thousands of lines.
 # Piped into `grep -q` under pipefail, grep stops at an early match, modprobe
 # dies of SIGPIPE and the pipeline fails, so a blacklisted module read as
@@ -128,11 +128,11 @@ cis=$(bash -c "set -uo pipefail
         local i; for ((i = 0; i < 40000; i++)); do echo \"alias pci:v\${i}d* some_driver\"; done
     }
     run_cis_checks" 2>&1)
-assert_output_contains "$cis" 'Uncommon protocols blacklisted' "the CIS check reports the protocol set"
+assert_output_contains "$cis" 'Uncommon protocols blacklisted' "the compliance check reports the protocol set"
 if grep -q 'Loadable:' <<<"$cis"; then
     fail "blacklisted modules read as loadable when modprobe --showconfig is large: $(grep 'Loadable:' <<<"$cis" | head -1)"
 else
-    pass_msg "blacklisted modules pass the CIS check even with a large modprobe config"
+    pass_msg "blacklisted modules pass the compliance check even with a large modprobe config"
 fi
 
 finish

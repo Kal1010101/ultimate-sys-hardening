@@ -1,19 +1,19 @@
 # Design note: finishing the partly covered features
 
 Status: approved 2026-11-18 (item 6 as new free module 23). Citations checked
-against ComplianceAsCode's CIS Ubuntu 22.04, CIS RHEL 9 and RHEL 9 STIG control files. Nine items, built in this order, one at a time.
+against ComplianceAsCode's RHEL 9 STIG control files and public hardening guidance. Nine items, built in this order, one at a time.
 After each: `tests/run.sh --case <x>` (Docker, debian:12, plus fedora:40 where the
 item is distro-sensitive), shellcheck as CI runs it, diff read, one-line report.
 
-Ground rules: entries only where CIS or DISA STIG backs them (cited in a comment
-next to each one); free gets the hardening, Pro/Enterprise get it through the
+Ground rules: entries only where DISA STIG or common hardening guidance backs
+them (STIG IDs cited in a comment next to each one); free gets the hardening, Pro/Enterprise get it through the
 shared `lib/` symlink; no PAM edits; no offensive tools; kernel lockdown is out.
 
 | # | Item | Lives in | Risk | Revert | Tests |
 |---|------|----------|------|--------|-------|
 | 1 | SSH crypto allowlist | free `lib/modules.sh` module 2 | Medium | in `sshd_config` + the existing `00-ultimate-hardening.conf` drop-in, both already reverted | extend `test_ssh.sh`; new `test_ssh_crypto.sh` |
 | 2 | sysctl additions | free module 6 | Safe (IPv6 RA: guarded) | existing drop-in removal + `sysctl_before.txt` | extend `test_sysctl.sh` |
-| 3 | auditd CIS 4.1.3.x rules | free module 7 | Safe (`-e 2` opt-in) | existing rules-file removal; `-e 2` needs a reboot, said so | extend `test_audit_rules_load.sh` |
+| 3 | auditd rule groups | free module 7 | Safe (`-e 2` opt-in) | existing rules-file removal; `-e 2` needs a reboot, said so | extend `test_audit_rules_load.sh` |
 | 4 | module blacklist additions | free module 19 | Safe (opt-ins off) | existing tool-created files | extend `test_kmod_blacklist.sh` |
 | 5 | Fail2ban progressive bans | free module 4 | Safe | existing jail file removal | new `test_fail2ban_jails.sh` |
 | 6 | /dev/shm, time sync, sudo | see decision below | Medium / Safe / Safe | fstab backup + remount; service state record; drop-in removal | new cases per piece |
@@ -37,23 +37,22 @@ shared `lib/` symlink; no PAM edits; no offensive tools; kernel lockdown is out.
 - Written to both the main file and the drop-in (first-value-wins, as now).
   `sshd -t` already gates the restart; a failure restores the backup.
 - `UH_SKIP_SETTINGS=Ciphers` etc. leaves any of the four alone.
-- Sources: Ciphers CIS Ubuntu 22.04 5.1.6 / RHEL 9 5.1.4, STIG RHEL-09-255064/65;
-  KexAlgorithms CIS Ubuntu 5.1.12 / RHEL 9 5.1.5; MACs CIS Ubuntu 5.1.15 /
-  RHEL 9 5.1.6, STIG RHEL-09-255070/75. HostKeyAlgorithms has no CIS/STIG
-  control; it stays because the task names it, and is flagged as such.
+- Sources: Ciphers STIG RHEL-09-255064/65; MACs STIG RHEL-09-255070/75.
+  KexAlgorithms and HostKeyAlgorithms have no STIG control; they stay because
+  the task names them, and are flagged as such.
 - README count goes 13 → 17.
 
 ## 2. sysctl additions (27 → about 36)
 
 Already present: kptr_restrict, dmesg_restrict, unprivileged_bpf_disabled,
 perf_event_paranoid, yama.ptrace_scope, suid_dumpable, protected_hard/symlinks.
-Proposed additions, each to be checked against CIS Ubuntu 24.04 / RHEL 9 and the
+Proposed additions, each to be checked against public hardening guidance and the
 RHEL 9 / Ubuntu 22.04 STIGs before it lands (a subagent does the check):
 `net.core.bpf_jit_harden=2`, `kernel.kexec_load_disabled=1`,
 `net.ipv4.conf.{all,default}.secure_redirects=0`, `net.ipv4.conf.default.send_redirects=0`,
 `net.ipv6.conf.default.accept_redirects=0`, `net.ipv6.conf.default.accept_source_route=0`,
 `net.ipv6.conf.{all,default}.accept_ra=0`, `net.ipv6.conf.all.forwarding=0`.
-Checked: fs.protected_fifos/regular and dev.tty.ldisc_autoload have no CIS/STIG
+Checked: fs.protected_fifos/regular and dev.tty.ldisc_autoload have no STIG
 control and are dropped. The existing kptr_restrict=2 and perf_event_paranoid=3
 are stricter than STIG's 1 and 2 and stay. Anything without a citation is dropped. `accept_ra=0` breaks hosts whose IPv6
 address comes from router adverts (SLAAC, most cloud IPv6), so it is written only
@@ -64,7 +63,7 @@ when no interface holds a dynamic global IPv6 address, and the log says why.
 Rules generated, not a fixed heredoc: for each `-S` syscall line, b64 always and
 b32 only where the arch has a 32-bit ABI; each syscall name is kept only if
 `ausyscall <arch> <name>` knows it (aarch64 has no `open`, `chmod`, `rename`…), so
-`auditctl -R` never stops on an unknown name. Added CIS 4.1.3.x groups: user
+`auditctl -R` never stops on an unknown name. Added rule groups: user
 emulation, sudo log file, time change, system locale/network config,
 privileged commands (setuid/setgid binaries found with `find -xdev`),
 unsuccessful access (EACCES/EPERM), DAC permission changes, session (utmp/wtmp/
@@ -76,7 +75,7 @@ then says the old rules stay loaded until reboot. Log line counts the real rules
 
 Default additions (STIG RHEL 9 backed): `atm`, `can` (protocols), `firewire-core`
 (new file `disable-unused-hardware.conf`). Opt-ins: `UH_BLACKLIST_BLUETOOTH=true`
-(STIG RHEL-09-291035). Thunderbolt has no CIS/STIG control: dropped. Loaded and
+(STIG RHEL-09-291035). Thunderbolt has no STIG control: dropped. Loaded and
 in-use modules are blacklisted for next boot and reported, as now. The snapd /
 squashfs guard stays. usb-storage stays in module 15.
 
@@ -92,12 +91,12 @@ SSH jail alone rather than leaving fail2ban dead.
 
 ## 6. /dev/shm, time sync, sudo — decision needed
 
-- /dev/shm `nodev,nosuid,noexec` (CIS 1.1.2.2.x): fstab line, checked with
+- /dev/shm `nodev,nosuid,noexec`: fstab line, checked with
   `findmnt --verify`, then `mount -o remount`. Revert restores fstab and remounts.
   Medium: noexec breaks a few apps that exec from shm.
-- Time sync (CIS 2.3.x): keep whichever of chrony/timesyncd is running; if none,
+- Time sync: keep whichever of chrony/timesyncd is running; if none,
   enable timesyncd, else install chrony. Revert restores the recorded service state.
-- sudo `Defaults use_pty, logfile=/var/log/sudo.log` (CIS 5.2.2/5.2.3) in
+- sudo `Defaults use_pty, logfile=/var/log/sudo.log` in
   `/etc/sudoers.d/50-ultimate-hardening`, mode 0440, only installed after
   `visudo -cf` passes and only when sudoers has an includedir. Revert removes it.
 - Recommendation: all three in free as one new module 23 "Base system" (keeps

@@ -14,7 +14,7 @@ Default: `/etc/hardening/hardening.conf`
 |--------|-------------|---------|
 | `AUTO_MODE` | Run without prompts | `false` |
 | `SKIP_BACKUP` | Skip backup creation | `false` |
-| `AUTO_FIX` | Auto-fix CIS issues | `false` |
+| `AUTO_FIX` | Auto-fix failed checks | `false` |
 | `EMAIL_NOTIFY` | Enable email notifications | `false` |
 | `EMAIL_RECIPIENT` | Email address for alerts | `""` |
 | `SMTP_HOST` | SMTP server hostname | `""` |

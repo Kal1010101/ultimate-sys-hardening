@@ -2,10 +2,10 @@
 # =============================================================================
 #  ULTIMATE HARDENING — FREE
 #
-#  CIS-aligned Linux hardening with backup, dry-run, and full revert.
+#  Linux hardening with backup, dry-run, and full revert.
 #
 #  This is the open tier: MIT licensed, with no expiry and no feature clock —
-#  all 23 modules, the CIS checks, dry-run and full revert. It's also an
+#  all 23 modules, the compliance checks, dry-run and full revert. It's also an
 #  early-stage project: the module set will keep growing, and the
 #  Pro/Enterprise tiers build reporting, fleet tooling and extra modules on
 #  top of this same engine. Issues and PRs welcome.
@@ -131,22 +131,24 @@ Ultimate Hardening ${UH_VERSION} — Free tier
 
 Usage: sudo $0 [OPTIONS]
 
-Everything needs root except --cis-only, --json, --sarif, --check-update,
+Everything needs root except --check-only, --json, --sarif, --check-update,
 --version and --help. Without root, the few checks that need it are reported
 as "not checked" rather than failed.
 
-  --profile <modern|cis>
-                  Hardening profile. cis: CIS Benchmark defaults. modern: for
-                  shared/multi-user servers (no forced password expiry, umask
-                  007, compilers left out of "apply all"). Without it,
-                  unattended runs use UH_PROFILE, else the profile last applied
-                  on this host, else cis. Interactive runs ask first.
+  --profile <modern|strict>
+                  Hardening profile. strict: stricter defaults, for audits and
+                  locked-down servers. modern: for shared/multi-user servers
+                  (no forced password expiry, umask 007, compilers left out of
+                  "apply all"). Without it, unattended runs use UH_PROFILE,
+                  else the profile last applied on this host, else strict.
+                  Interactive runs ask first. The old name "cis" still works.
   --auto-mode     Run without prompts (accepts every module)
   --safe-only     With --auto-mode, skip the High-risk modules (9, 16)
   --dry-run       Print every intended change, modify nothing
-  --cis-only      Run read-only compliance checks, print score, exit
-  --json          Like --cis-only, but print the results as JSON on stdout
-  --sarif         Like --cis-only, but print the results as SARIF 2.1.0 on stdout
+  --check-only    Run read-only compliance checks, print score, exit
+                  (--cis-only, its old name, still works)
+  --json          Like --check-only, but print the results as JSON on stdout
+  --sarif         Like --check-only, but print the results as SARIF 2.1.0 on stdout
                   (for code scanning). Other output goes to stderr.
   --skip-backup   Skip backup creation (disables revert)
   --revert        Restore everything from the most recent backup
@@ -172,9 +174,9 @@ Examples:
   sudo $0 --auto-mode --safe-only  Apply everything except the High-risk modules
   sudo $0 --auto-mode --profile modern
                                    Apply all modules with the modern profile
-  $0 --cis-only                    Score the system without root, change nothing
-  sudo $0 --cis-only               The same, with the checks that need root
-  sudo $0 --json > cis.json        The same checks, as JSON for scripts and CI
+  $0 --check-only                  Score the system without root, change nothing
+  sudo $0 --check-only             The same, with the checks that need root
+  sudo $0 --json > checks.json     The same checks, as JSON for scripts and CI
   sudo $0 --revert                 Undo the most recent run
   sudo $0 --auto-mode --verify     Apply, then check sshd, units and firewall
 
@@ -194,12 +196,15 @@ while [[ $# -gt 0 ]]; do
         --safe-only)   SAFE_ONLY=true ;;
         --profile)
             [[ -n "${2:-}" ]] || \
-                { echo -e "${RED}--profile requires modern or cis${NC}" >&2; usage >&2; exit 1; }
+                { echo -e "${RED}--profile requires modern or strict${NC}" >&2; usage >&2; exit 1; }
             PROFILE_FLAG="$2"; shift ;;
         --profile=*)   PROFILE_FLAG="${1#--profile=}" ;;
         --dry-run)     DRY_RUN=true ;;
         --skip-backup) SKIP_BACKUP=true ;;
-        --cis-only)    CIS_ONLY=true; AUTO_MODE=true ;;
+        --check-only)  CIS_ONLY=true; AUTO_MODE=true ;;
+        --cis-only)
+            echo "Note: --cis-only is now called --check-only; the old name still works for now" >&2
+            CIS_ONLY=true; AUTO_MODE=true ;;
         --json|--sarif)
             [[ -z "$REPORT_FORMAT" || "$REPORT_FORMAT" == "${1#--}" ]] || \
                 { echo -e "${RED}--json and --sarif cannot be used together${NC}" >&2; exit 1; }
@@ -267,7 +272,7 @@ show_menu() {
     fi
     echo ""
     echo -e "  ${WHITE}[enable ]${NC} already in place   ${WHITE}[disable]${NC} not applied yet   ${WHITE}[  N/A  ]${NC} not applicable here"
-    echo -e "  ${WHITE}[cis    ]${NC} ${WHITE}[modern ]${NC} in place, applied with that profile"
+    echo -e "  ${WHITE}[strict ]${NC} ${WHITE}[modern ]${NC} in place, applied with that profile"
     echo ""
     render_module_list
     echo ""
@@ -325,7 +330,7 @@ show_menu() {
     show_menu
 }
 
-# --cis-only, --json and --sarif only read, so they run without root: a check
+# --check-only, --json and --sarif only read, so they run without root: a check
 # that needs root reports "not checked" rather than failing. Anything else,
 # including those combined with --revert or an --aide-* action, needs root.
 needs_root() {

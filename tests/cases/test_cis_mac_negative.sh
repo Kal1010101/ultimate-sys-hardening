@@ -1,5 +1,5 @@
 #!/bin/bash
-# The MAC enforcement CIS check must flag false (or unchecked, when non-root
+# The MAC enforcement compliance check must flag false (or unchecked, when non-root
 # without aa-status output) on a host where neither AppArmor nor SELinux is
 # enforcing. The original scan only covered the happy path. aa-status and
 # getenforce are stubbed as shell functions, so the test needs no root and

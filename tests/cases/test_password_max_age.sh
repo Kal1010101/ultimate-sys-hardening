@@ -1,8 +1,8 @@
 #!/bin/bash
 # Module 8 sets a 365-day password maximum age, not the old 90, and the
-# --cis-only check passes at 365 days or fewer. Forced 90-day rotation is no
-# longer recommended (current CIS Benchmarks use 365; NIST SP 800-63B advises
-# against periodic changes).
+# --check-only check passes at 365 days or fewer. Forced 90-day rotation is no
+# longer recommended (current hardening guides use 365; NIST SP 800-63B
+# advises against periodic changes).
 #
 # Edits the container's /etc/login.defs and puts it back at the end.
 source "${REPO_ROOT:-/repo}/tests/lib/assert.sh"
@@ -26,10 +26,10 @@ trap restore_defs EXIT
 
 strip() { sed 's/\x1b\[[0-9;]*m//g'; }
 
-# $1 = PASS_MAX_DAYS value. Prints the --cis-only line for the max-age check.
+# $1 = PASS_MAX_DAYS value. Prints the --check-only line for the max-age check.
 max_age_line() {
     printf 'PASS_MAX_DAYS\t%s\nPASS_MIN_DAYS\t1\nPASS_WARN_AGE\t14\n' "$1" > "$DEFS"
-    run_hardening --cis-only | strip | grep 'Password max age' | head -1
+    run_hardening --check-only | strip | grep 'Password max age' | head -1
 }
 
 # --- the check ----------------------------------------------------------------

@@ -147,11 +147,10 @@ ssh_login_lockdown_safe() {
 # are written (see _ssh_supported_list), so an old release is never handed a
 # name sshd -t would reject: the post-quantum kex (mlkem768x25519 from 9.9,
 # sntrup761x25519 from 8.5) appears only where the build has it.
-# Ciphers: CIS Ubuntu 22.04 5.1.6, CIS RHEL 9 5.1.4, STIG RHEL-09-255064/65.
-# KexAlgorithms: CIS Ubuntu 22.04 5.1.12, CIS RHEL 9 5.1.5.
-# MACs: CIS Ubuntu 22.04 5.1.15, CIS RHEL 9 5.1.6, STIG RHEL-09-255070/75.
-# HostKeyAlgorithms has no CIS or STIG control; it is here because weak host
-# key signatures (ssh-rsa SHA-1, DSA) are the same class of risk.
+# Ciphers: STIG RHEL-09-255064/65. MACs: STIG RHEL-09-255070/75.
+# KexAlgorithms and HostKeyAlgorithms have no STIG control; they are here
+# because weak key exchange and host key signatures (ssh-rsa SHA-1, DSA) are
+# the same class of risk.
 UH_SSH_CIPHERS=(chacha20-poly1305@openssh.com aes256-gcm@openssh.com aes128-gcm@openssh.com
                 aes256-ctr aes192-ctr aes128-ctr)
 UH_SSH_KEX=(mlkem768x25519-sha256 sntrup761x25519-sha512 sntrup761x25519-sha512@openssh.com
@@ -1165,7 +1164,7 @@ EOF
 # Fail2Ban 0.11 added bantime.increment: each repeat ban of the same address
 # lasts longer (2h, 4h, 8h ... capped at a week here). Older releases reject
 # the keys, so they are written only where the installed version has them.
-# No CIS or STIG control covers Fail2Ban; this follows its own documentation.
+# No STIG control covers Fail2Ban; this follows its own documentation.
 UH_FAIL2BAN_MAXTIME=1w
 
 # $1 = version string like "1.0.2" or "0.11.2". True for 0.11 and later.
@@ -1344,20 +1343,19 @@ apply_permission_hardening() {
 }
 
 # --- 6. Kernel / network -----------------------------------------------------
-# Each parameter carries its source. CIS = CIS Ubuntu 22.04 v2 / RHEL 9
-# (same numbers for these), STIG = DISA RHEL 9 STIG. Where this sets a value
-# stricter than the source asks, the comment says so. The two with neither
-# source (sysrq, tcp_syn*_retries) date from earlier releases and stay.
+# Each parameter names its DISA RHEL 9 STIG control where it has one; where
+# this sets a value stricter than the STIG asks, the comment says so. The
+# rest are common hardening settings, each with a one-line reason.
 _kernel_sysctl_conf() {
     cat << 'EOF'
 # Ultimate Hardening — kernel and network parameters
-# CIS 1.5.1, STIG RHEL-09-213070
+# STIG RHEL-09-213070
 kernel.randomize_va_space = 2
 # STIG RHEL-09-213010
 kernel.dmesg_restrict = 1
 # STIG RHEL-09-213025 (asks for 1; 2 also hides pointers from root)
 kernel.kptr_restrict = 2
-# No CIS/STIG control; kept from earlier releases
+# Kept from earlier releases: no magic SysRq key on a server
 kernel.sysrq = 0
 # STIG RHEL-09-213075
 kernel.unprivileged_bpf_disabled = 1
@@ -1365,48 +1363,48 @@ kernel.unprivileged_bpf_disabled = 1
 net.core.bpf_jit_harden = 2
 # STIG RHEL-09-213015 (asks for 2; 3 is stricter where the kernel has it)
 kernel.perf_event_paranoid = 3
-# CIS 1.5.2, STIG RHEL-09-213080
+# STIG RHEL-09-213080
 kernel.yama.ptrace_scope = 1
-# CIS 1.5.3
+# No core dumps from setuid programs
 fs.suid_dumpable = 0
 # STIG RHEL-09-213030, RHEL-09-213035
 fs.protected_hardlinks = 1
 fs.protected_symlinks = 1
-# CIS 3.3.1, STIG RHEL-09-254025 (IPv6)
+# STIG RHEL-09-254025 (IPv6); not a router
 net.ipv4.ip_forward = 0
 net.ipv6.conf.all.forwarding = 0
-# CIS 3.3.10
+# SYN flood protection
 net.ipv4.tcp_syncookies = 1
-# No CIS/STIG control; kept from earlier releases
+# Kept from earlier releases: fewer SYN retries
 net.ipv4.tcp_syn_retries = 2
 net.ipv4.tcp_synack_retries = 2
-# CIS 3.3.4
+# Ignore broadcast pings (smurf attacks)
 net.ipv4.icmp_echo_ignore_broadcasts = 1
-# CIS 3.3.3
+# Ignore bogus ICMP error responses
 net.ipv4.icmp_ignore_bogus_error_responses = 1
-# CIS 3.3.7
+# Reverse path filtering (drops spoofed sources)
 net.ipv4.conf.all.rp_filter = 1
 net.ipv4.conf.default.rp_filter = 1
-# CIS 3.3.9
+# Log packets with impossible addresses
 net.ipv4.conf.all.log_martians = 1
 net.ipv4.conf.default.log_martians = 1
-# CIS 3.3.8, STIG RHEL-09-254040 (IPv6 default)
+# STIG RHEL-09-254040 (IPv6 default); no source routing
 net.ipv4.conf.all.accept_source_route = 0
 net.ipv4.conf.default.accept_source_route = 0
 net.ipv6.conf.all.accept_source_route = 0
 net.ipv6.conf.default.accept_source_route = 0
-# CIS 3.3.5, STIG RHEL-09-254035 (IPv6 default)
+# STIG RHEL-09-254035 (IPv6 default); no ICMP redirects
 net.ipv4.conf.all.accept_redirects = 0
 net.ipv4.conf.default.accept_redirects = 0
 net.ipv6.conf.all.accept_redirects = 0
 net.ipv6.conf.default.accept_redirects = 0
-# CIS 3.3.6
+# No redirects from listed gateways either
 net.ipv4.conf.all.secure_redirects = 0
 net.ipv4.conf.default.secure_redirects = 0
-# CIS 3.3.2, STIG RHEL-09-253070
+# STIG RHEL-09-253070; not a router, so no redirects sent
 net.ipv4.conf.all.send_redirects = 0
 net.ipv4.conf.default.send_redirects = 0
-# CIS 3.3.11, STIG RHEL-09-254010, RHEL-09-254030
+# STIG RHEL-09-254010, RHEL-09-254030; no router advertisements
 net.ipv6.conf.all.accept_ra = 0
 net.ipv6.conf.default.accept_ra = 0
 EOF
@@ -1491,7 +1489,7 @@ forwarding_needed_reasons() {
 }
 
 # Prints why forwarding should be left as it is and returns 0, or returns 1.
-# Never asks: the CIS check uses it too.
+# Never asks: the compliance check uses it too.
 forwarding_keep_reason() {
     case "${UH_KEEP_FORWARDING,,}" in
         yes|true|keep) echo "UH_KEEP_FORWARDING=yes"; return 0 ;;
@@ -1778,12 +1776,11 @@ restore_audit_rules() {
 }
 
 # Syscall rules by group: "<key>|<filters>|<syscalls>". Each line becomes one
-# rule per audited arch, holding only the syscalls that arch has. Keys are the
-# CIS ones, except the three this module has used since before (modules,
-# mounts, privesc), kept so searches written against them still work.
-# CIS Ubuntu 22.04 v2 6.3.3.1-6.3.3.21 (RHEL 9: 6.3.3.x, same groups); -e 2 is
-# CIS 6.3.3.20 and STIG RHEL-09-654275, opt-in here because it blocks revert
-# until reboot.
+# rule per audited arch, holding only the syscalls that arch has. Keys are
+# the common ausearch names, except the three this module has used since
+# before (modules, mounts, privesc), kept so searches written against them
+# still work. -e 2 is STIG RHEL-09-654275, opt-in here because it blocks
+# revert until reboot.
 _audit_syscall_groups() {
     local user="-F auid>=$1 -F auid!=unset"
     cat << EOF
@@ -1857,7 +1854,7 @@ _audit_sudo_logfile() {
 }
 
 # The arches whose syscalls are audited: b64 on 64-bit kernels, plus b32 for
-# the 32-bit ABI they can also run (CIS writes both).
+# the 32-bit ABI they can also run (a 32-bit call would otherwise go unseen).
 _audit_arches() {
     case "$(uname -m)" in
         x86_64|aarch64|ppc64*|s390x|riscv64|loongarch64) echo "b64 b32" ;;
@@ -1883,7 +1880,7 @@ _audit_syscall_known() {
 }
 
 # Setuid and setgid programs on the local root and /usr filesystems, one
-# exec rule each (CIS: privileged commands).
+# exec rule each (privileged commands).
 #
 # Root-owned only, and only names of plain printable characters. Any user can
 # set the setuid bit on a file of their own, and auditctl splits a rule on
@@ -1903,11 +1900,11 @@ _audit_uid_min() {
     [[ "$v" =~ ^[0-9]+$ ]] && printf '%s' "$v" || printf '1000'
 }
 
-# The kernel's audit buffer (-b), in events. CIS asks for at least 8192. On a
-# container or Kubernetes host the mounts and setuid/setgid rules fire on
-# every container start and volume mount, so a burst can overflow 8192 and
-# the kernel drops events (auditctl -s: lost); 32768 costs a few MB of kernel
-# memory. UH_AUDIT_BACKLOG sets it outright.
+# The kernel's audit buffer (-b), in events. Hardening guides ask for at
+# least 8192. On a container or Kubernetes host the mounts and setuid/setgid
+# rules fire on every container start and volume mount, so a burst can
+# overflow 8192 and the kernel drops events (auditctl -s: lost); 32768 costs
+# a few MB of kernel memory. UH_AUDIT_BACKLOG sets it outright.
 UH_AUDIT_BACKLOG_DEFAULT=8192
 UH_AUDIT_BACKLOG_BUSY=32768
 : "${UH_AUDIT_BACKLOG:=}"
@@ -1918,7 +1915,7 @@ audit_backlog_limit() {
         if [[ "$UH_AUDIT_BACKLOG" =~ ^[0-9]+$ ]] && (( UH_AUDIT_BACKLOG >= UH_AUDIT_BACKLOG_DEFAULT )); then
             echo "$UH_AUDIT_BACKLOG"; return 0
         fi
-        log_warning "UH_AUDIT_BACKLOG='${UH_AUDIT_BACKLOG}' is not a number of at least ${UH_AUDIT_BACKLOG_DEFAULT} (CIS minimum); choosing automatically" >&2
+        log_warning "UH_AUDIT_BACKLOG='${UH_AUDIT_BACKLOG}' is not a number of at least ${UH_AUDIT_BACKLOG_DEFAULT} (the minimum); choosing automatically" >&2
     fi
     if [[ -n "$(container_runtime_reasons)" ]]; then
         echo "$UH_AUDIT_BACKLOG_BUSY"
@@ -1990,7 +1987,7 @@ apply_audit_config() {
         log_info "  Audit buffer ${backlog} events, not ${UH_AUDIT_BACKLOG_DEFAULT}: container or Kubernetes host ($(container_runtime_reasons | paste -sd ';' - | sed 's/;/; /g')), whose container starts and mounts come in bursts"
     fi
     if [[ "$DRY_RUN" == true ]]; then
-        log_dry "Would install auditd and write $(_audit_rules_content | grep -c '^-[aw] ' || true) audit rules (CIS 6.3.3 groups, privileged programs, module loading)"
+        log_dry "Would install auditd and write $(_audit_rules_content | grep -c '^-[aw] ' || true) audit rules (system-change groups, privileged programs, module loading)"
         [[ "$(_audit_immutable)" == true ]] && log_dry "  and lock them until reboot (-e 2, UH_AUDIT_IMMUTABLE=true)"
         return 0
     fi
@@ -2028,8 +2025,8 @@ apply_audit_config() {
 }
 
 # --- 8. Password policy (login.defs only — PAM is never touched) --------------
-# Maximum password age per profile. cis: 365 days, as in current CIS
-# Benchmarks (forced short rotation, the old 90, pushes people to weaker,
+# Maximum password age per profile. strict: 365 days, as current hardening
+# guides suggest (forced short rotation, the old 90, pushes people to weaker,
 # predictable passwords). modern: 99999, login.defs' "never expires", because
 # NIST SP 800-63B-4 says not to force periodic changes at all.
 UH_CIS_PASS_MAX_DAYS=365
@@ -3214,15 +3211,16 @@ apply_modsecurity() {
 }
 
 # --- 19. Disable unused protocols --------------------------------------------
-# The CIS benchmarks ask for two kinds of kernel module to be unloadable: the
-# uncommon network protocols (1.2.x) and the uncommon filesystems (1.1.1.x).
+# Hardening guides ask for two kinds of kernel module to be unloadable: the
+# uncommon network protocols and the uncommon filesystems.
 # Both are the same mechanism — a modprobe.d entry — so they are one module
 # here rather than two.
 #
 # `install X /bin/false` stops an on-demand autoload; `blacklist X` stops a
-# load by name. CIS asks for both, and either alone leaves a way in.
-# dccp, sctp, rds, tipc: CIS 3.2.1-3.2.4 (sctp and tipc also STIG
-# RHEL-09-213060/213065). atm, can: STIG RHEL-09-213045/213050.
+# load by name. Both are needed: either alone leaves a way in.
+# dccp, sctp, rds, tipc: rarely used protocols with a history of kernel bugs
+# (sctp and tipc also STIG RHEL-09-213060/213065). atm, can: STIG
+# RHEL-09-213045/213050.
 UH_BLACKLIST_PROTOCOLS=(dccp sctp rds tipc atm can)
 # Hardware buses an attacker with physical access reaches the kernel through.
 # firewire-core: STIG RHEL-09-213055. bluetooth: STIG RHEL-09-291035, opt-in
@@ -3242,10 +3240,10 @@ _kmod_in_use() {
     [[ -n "$refs" && "$refs" != "0" ]]
 }
 
-# squashfs is the one entry on the CIS list that routinely breaks a working
+# squashfs is the one entry on the usual list that routinely breaks a working
 # system: every snap package is a squashfs image, so blacklisting it on a host
-# with snapd means no snap starts after the next boot. CIS notes the exception;
-# this detects it rather than leaving the operator to find out.
+# with snapd means no snap starts after the next boot. Guides note the
+# exception; this detects it rather than leaving the operator to find out.
 _squashfs_required() {
     command -v snap >/dev/null 2>&1 && return 0
     [[ -d /snap || -d /var/lib/snapd ]] && return 0
@@ -3304,7 +3302,7 @@ apply_unused_protocols() {
 
     backup_file "$md/disable-unused-protocols.conf"
     {
-        echo "# Written by Ultimate Hardening — unused network protocols (CIS 3.2.x/1.2.x)."
+        echo "# Written by Ultimate Hardening — unused network protocols."
         for fs in "${UH_BLACKLIST_PROTOCOLS[@]}"; do
             echo "install $fs /bin/false"
             echo "blacklist $fs"
@@ -3313,7 +3311,7 @@ apply_unused_protocols() {
 
     backup_file "$md/disable-unused-filesystems.conf"
     {
-        echo "# Written by Ultimate Hardening — uncommon filesystems (CIS 1.1.1.x)."
+        echo "# Written by Ultimate Hardening — uncommon filesystems."
         if [[ ${#fs_skipped[@]} -gt 0 ]]; then
             echo "# Deliberately absent: ${fs_skipped[*]} — snapd on this host needs squashfs;"
             echo "# blacklisting it would stop every snap mounting after the next boot."
@@ -3592,7 +3590,7 @@ apply_remote_syslog() {
 }
 
 # --- 22. UMASK hardening -----------------------------------------------------
-# cis: 027, owner rwx, group rx, others nothing.
+# strict: 027, owner rwx, group rx, others nothing.
 # modern: 007, so members of a project group can edit each other's files. That
 # is only safe when every user has a private primary group (the user-private-
 # group scheme most distributions use): where users share one, such as SUSE's
@@ -3911,11 +3909,10 @@ apply_umask_hardening() {
 }
 
 # --- 23. Base system: /dev/shm, time sync, sudo -----------------------------
-# Three small CIS items with no module of their own. Each part can be left
+# Three small hardening items with no module of their own. Each part can be left
 # out with UH_SKIP_SETTINGS: dev_shm, time_sync, use_pty, logfile.
 
-# /dev/shm mount options. CIS Ubuntu 22.04 / RHEL 9 1.1.2.2.2-1.1.2.2.4,
-# STIG RHEL-09-231110/231115/231120. noexec breaks the few programs that run
+# /dev/shm mount options. STIG RHEL-09-231110/231115/231120. noexec breaks the few programs that run
 # code from shared memory; skip it with UH_SKIP_SETTINGS=dev_shm.
 UH_SHM_OPTIONS="nodev,nosuid,noexec"
 UH_SHM_RECORD_NAME=shm_options_before.txt
@@ -3947,7 +3944,7 @@ _shm_fstab_rewritten() {
         { print }
         END {
             if (!found) {
-                print "# Ultimate Hardening: /dev/shm without devices, setuid or executables (CIS 1.1.2.2)"
+                print "# Ultimate Hardening: /dev/shm without devices, setuid or executables"
                 print "tmpfs /dev/shm tmpfs defaults," want " 0 0"
             }
         }' "$UH_FSTAB"
@@ -4020,8 +4017,7 @@ restore_shm_options() {
         || log_warning "Could not remount /dev/shm; its earlier options return at the next boot"
 }
 
-# Time sync. CIS Ubuntu 22.04 2.3.1.1 (one time sync daemon), STIG
-# RHEL-09-252010-252025 (chrony). A daemon already running is kept; with none,
+# Time sync: one time sync daemon, STIG RHEL-09-252010-252025 (chrony). A daemon already running is kept; with none,
 # systemd-timesyncd is enabled where it exists, chrony installed otherwise.
 UH_TIME_DAEMONS="chronyd chrony systemd-timesyncd ntpd ntp ntpsec openntpd"
 
@@ -4069,7 +4065,7 @@ _enable_time_sync() {
     return 0
 }
 
-# sudo. CIS Ubuntu 22.04 / RHEL 9 5.2.2 (use_pty) and 5.2.3 (logfile).
+# sudo: use_pty and a log file of its own.
 # Written as a drop-in only after visudo accepts it, and only where sudoers
 # reads /etc/sudoers.d: /etc/sudoers itself is never edited.
 UH_SUDOERS_DIR="${UH_SUDOERS_DIR:-/etc/sudoers.d}"   # test hook
@@ -4115,7 +4111,7 @@ _harden_sudo() {
         return 0
     fi
     local tmp; tmp=$(mktemp) || return 1
-    { echo "# Written by Ultimate Hardening (CIS 5.2.2, 5.2.3). Revert removes this file."; echo "$wanted"; } > "$tmp"
+    { echo "# Written by Ultimate Hardening (sudo settings). Revert removes this file."; echo "$wanted"; } > "$tmp"
     if ! visudo -cf "$tmp" >>"$LOG_FILE" 2>&1; then
         log_warning "  visudo rejected the sudo settings — nothing written"
         rm -f "$tmp"

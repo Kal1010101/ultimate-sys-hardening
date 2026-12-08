@@ -1,15 +1,15 @@
 #!/bin/bash
-# The two hardening profiles (modern / cis), 2.8.0.
+# The two hardening profiles (modern / strict; strict was "cis" before), 2.8.0.
 #
 #   * the interactive run opens on the profile screen, then the OS menu (first
 #     pass only), then the hardening menu; P goes back to the profile screen
 #     and only Q there quits; --profile skips the first profile screen
 #   * which profile an unattended run uses: --profile, then UH_PROFILE, then
-#     the profile recorded on the host, then cis; invalid values fail
+#     the profile recorded on the host, then strict; invalid values fail
 #   * modules 8 and 22 apply each profile's settings and revert cleanly,
 #     including the directory modes and ACLs UH_SHARED_DIRS sets
 #   * modern falls back to umask 027 where users share a primary group
-#   * a module applied under the other profile shows as [modern ]/[cis    ]
+#   * a module applied under the other profile shows as [modern ]/[strict ]
 #   * "apply all" leaves module 20 out under modern
 #
 # Changes /etc/login.defs, /etc/bash.bashrc, /etc/profile.d and /srv in a
@@ -58,11 +58,11 @@ assert_output_contains "$out" 'CHOOSE A HARDENING PROFILE' "the program opens on
     || fail "Q on the profile screen still showed the OS menu"
 assert_output_contains "$out" 'Every other module is the same under both' "the profile screen says only these differences apply"
 assert_output_contains "$out" 'Team members can edit each other' "the modern card says what it does in plain words"
-assert_output_contains "$out" 'Passwords expire after 365 days' "the cis card says what it does in plain words"
+assert_output_contains "$out" 'Passwords expire after 365 days' "the strict card says what it does in plain words"
 ! grep -q 'Keep .*used last time' <<<"$out" && pass_msg "no Enter shortcut offered when nothing is recorded" \
     || fail "Enter shortcut offered with no recorded profile"
 
-# cis, auto-detect, back (P), modern, back, quit.
+# strict, auto-detect, back (P), modern, back, quit.
 out=$(printf '2\n0\nP\n1\nP\nQ\n' | bash "$FREE_SCRIPT" 2>&1 | strip); rc=$?
 [[ $rc -eq 0 ]] && pass_msg "quitting from the profile screen exits 0" || fail "the loop exited $rc"
 [[ "$(count "$out" 'CHOOSE A HARDENING PROFILE')" -eq 3 ]] \
@@ -71,7 +71,7 @@ out=$(printf '2\n0\nP\n1\nP\nQ\n' | bash "$FREE_SCRIPT" 2>&1 | strip); rc=$?
 [[ "$(count "$out" 'SELECT YOUR OPERATING SYSTEM')" -eq 1 ]] \
     && pass_msg "the OS menu appears on the first pass only" \
     || fail "OS menu shown $(count "$out" 'SELECT YOUR OPERATING SYSTEM') times, expected 1"
-assert_output_contains "$out" 'Profile: cis' "the hardening menu header names the cis profile"
+assert_output_contains "$out" 'Profile: strict' "the hardening menu header names the strict profile"
 assert_output_contains "$out" 'Profile: modern' "after P and 1 the header names the modern profile"
 assert_output_contains "$out" 'P\) Back to profile selection' "the hardening menu offers P"
 
@@ -99,36 +99,56 @@ assert_output_contains "$out" 'Profile: modern' "--profile modern reaches the me
 # --- which profile an unattended run uses ---------------------------------------
 profile_of() { "$@" 2>&1 | strip | grep -oE 'Profile: [a-z]+' | tail -1; }
 rm -f "$RECORD"
-[[ "$(profile_of bash "$FREE_SCRIPT" --cis-only)" == "Profile: cis" ]] \
-    && pass_msg "nothing set: cis" || fail "default profile is not cis"
-[[ "$(profile_of env UH_PROFILE=modern bash "$FREE_SCRIPT" --cis-only)" == "Profile: modern" ]] \
+[[ "$(profile_of bash "$FREE_SCRIPT" --check-only)" == "Profile: strict" ]] \
+    && pass_msg "nothing set: strict" || fail "default profile is not strict"
+[[ "$(profile_of env UH_PROFILE=modern bash "$FREE_SCRIPT" --check-only)" == "Profile: modern" ]] \
     && pass_msg "UH_PROFILE=modern is used" || fail "UH_PROFILE was ignored"
-[[ "$(profile_of env UH_PROFILE=modern bash "$FREE_SCRIPT" --cis-only --profile cis)" == "Profile: cis" ]] \
+[[ "$(profile_of env UH_PROFILE=modern bash "$FREE_SCRIPT" --check-only --profile strict)" == "Profile: strict" ]] \
     && pass_msg "--profile wins over UH_PROFILE" || fail "UH_PROFILE won over --profile"
 mkdir -p "$GENESIS"; printf 'profile=modern\n' > "$RECORD"
-[[ "$(profile_of bash "$FREE_SCRIPT" --cis-only)" == "Profile: modern" ]] \
+[[ "$(profile_of bash "$FREE_SCRIPT" --check-only)" == "Profile: modern" ]] \
     && pass_msg "the profile recorded on the host is the default" || fail "the recorded profile was ignored"
-[[ "$(profile_of env UH_PROFILE=cis bash "$FREE_SCRIPT" --cis-only)" == "Profile: cis" ]] \
+[[ "$(profile_of env UH_PROFILE=strict bash "$FREE_SCRIPT" --check-only)" == "Profile: strict" ]] \
     && pass_msg "UH_PROFILE wins over the recorded profile" || fail "the recorded profile won over UH_PROFILE"
 json=$(bash "$FREE_SCRIPT" --json 2>/dev/null)
 assert_output_contains "$json" '"profile": "modern"' "--json names the profile"
 assert_output_contains "$json" '"status": "waived"' "--json reports the password check as waived under modern"
 rm -f "$RECORD"
 
-status=0; out=$(bash "$FREE_SCRIPT" --cis-only --profile strict 2>&1) || status=$?
-[[ $status -ne 0 ]] && pass_msg "an invalid --profile exits non-zero" || fail "--profile strict exited 0"
-assert_output_contains "$out" "Invalid --profile 'strict'" "the invalid --profile value is named"
-status=0; out=$(UH_PROFILE=strict bash "$FREE_SCRIPT" --cis-only 2>&1) || status=$?
-[[ $status -ne 0 ]] && pass_msg "an invalid UH_PROFILE exits non-zero" || fail "UH_PROFILE=strict exited 0"
+status=0; out=$(bash "$FREE_SCRIPT" --check-only --profile bogus 2>&1) || status=$?
+[[ $status -ne 0 ]] && pass_msg "an invalid --profile exits non-zero" || fail "--profile bogus exited 0"
+assert_output_contains "$out" "Invalid --profile 'bogus'" "the invalid --profile value is named"
+status=0; out=$(UH_PROFILE=bogus bash "$FREE_SCRIPT" --check-only 2>&1) || status=$?
+[[ $status -ne 0 ]] && pass_msg "an invalid UH_PROFILE exits non-zero" || fail "UH_PROFILE=bogus exited 0"
+
+# --- the old names still work ("cis" for strict, --cis-only) --------------------
+[[ "$(profile_of bash "$FREE_SCRIPT" --check-only --profile cis)" == "Profile: strict" ]] \
+    && pass_msg "--profile cis runs as strict" || fail "--profile cis did not run as strict"
+out=$(bash "$FREE_SCRIPT" --check-only --profile cis 2>&1 >/dev/null)
+assert_output_contains "$out" "profile 'cis' is now called 'strict'" "--profile cis says the new name on stderr"
+[[ "$(profile_of env UH_PROFILE=cis bash "$FREE_SCRIPT" --check-only)" == "Profile: strict" ]] \
+    && pass_msg "UH_PROFILE=cis runs as strict" || fail "UH_PROFILE=cis did not run as strict"
+mkdir -p "$GENESIS"; printf 'profile=cis\n' > "$RECORD"
+[[ "$(profile_of bash "$FREE_SCRIPT" --check-only)" == "Profile: strict" ]] \
+    && pass_msg "a host record from an older release (cis) reads as strict" \
+    || fail "the old host record was not read as strict"
+rm -f "$RECORD"
+status=0; out=$(bash "$FREE_SCRIPT" --cis-only 2>&1) || status=$?
+out=$(strip <<<"$out")
+[[ $status -eq 0 ]] && pass_msg "--cis-only still runs" || fail "--cis-only exited $status"
+assert_output_contains "$out" 'now called --check-only' "--cis-only says the new name"
+assert_output_contains "$out" 'Score: [0-9]+%' "--cis-only still prints the score"
+json=$(bash "$FREE_SCRIPT" --json --profile cis 2>/dev/null)
+assert_output_contains "$json" '"profile": "strict"' "--json names the old profile by its new name"
 
 # --- "apply all" and module 20 --------------------------------------------------
 out=$(bash "$FREE_SCRIPT" --auto-mode --dry-run --profile modern 2>&1 | strip)
 assert_output_contains "$out" 'Module 20 \(Compiler access restriction\) left out: modern profile' \
     "apply all leaves module 20 out under modern"
-out=$(bash "$FREE_SCRIPT" --auto-mode --dry-run --profile cis 2>&1 | strip)
+out=$(bash "$FREE_SCRIPT" --auto-mode --dry-run --profile strict 2>&1 | strip)
 grep -q 'left out: modern profile' <<<"$out" \
-    && fail "apply all left module 20 out under cis" \
-    || pass_msg "apply all keeps module 20 under cis"
+    && fail "apply all left module 20 out under strict" \
+    || pass_msg "apply all keeps module 20 under strict"
 [[ ! -f "$RECORD" ]] && pass_msg "a dry run records no profile" || fail "a dry run wrote $RECORD"
 
 # --- shared primary groups -------------------------------------------------------
@@ -225,8 +245,8 @@ out=$(printf 'passwd: files ldap\ngroup: files ldap\n' > "$W/nsswitch.case"
                apply_umask_hardening' _ "$REPO" "$W" 2>&1 | strip)
 grep -q 'Accounts also come from a directory service here (ldap)' <<<"$out" && grep -q 'Would set a default umask of 027' <<<"$out" \
     && pass_msg "the fallback says which directory source caused it" || fail "directory warning: $out"
-[[ "$(umask_for cis "$W/passwd.private" "$W/group.private")" == 027 ]] \
-    && pass_msg "cis: umask 027" || fail "cis is not 027"
+[[ "$(umask_for strict "$W/passwd.private" "$W/group.private")" == 027 ]] \
+    && pass_msg "strict: umask 027" || fail "strict is not 027"
 sed -i 's/^USERGROUPS_ENAB.*/USERGROUPS_ENAB no/' "$DEFS"
 [[ "$(umask_for modern "$W/passwd.private" "$W/group.private")" == 027 ]] \
     && pass_msg "USERGROUPS_ENAB no falls back to 027" || fail "USERGROUPS_ENAB no is not 027"
@@ -272,9 +292,9 @@ for key in profile password umask; do
     assert_file_contains "$RECORD" "^${key}=modern$" "modern: the host records ${key}=modern"
 done
 
-tags=$(step cis tags)
-assert_output_contains "$tags" 'TAG password \[modern \]' "under cis, module 8 applied as modern shows [modern ]"
-assert_output_contains "$tags" 'TAG umask \[modern \]' "under cis, module 22 applied as modern shows [modern ]"
+tags=$(step strict tags)
+assert_output_contains "$tags" 'TAG password \[modern \]' "under strict, module 8 applied as modern shows [modern ]"
+assert_output_contains "$tags" 'TAG umask \[modern \]' "under strict, module 22 applied as modern shows [modern ]"
 
 step modern revert >"$W/out"
 [[ "$(snapshot)" == "$before" ]] && pass_msg "modern: revert puts every file back" \
@@ -289,17 +309,17 @@ grep -qE '^(password|umask)=' "$RECORD" 2>/dev/null \
     && fail "revert left the module entries in the profile record" \
     || pass_msg "revert drops the module entries from the profile record"
 
-step cis apply >"$W/out"
-assert_file_contains "$DEFS" '^PASS_MAX_DAYS	365$' "cis: module 8 sets a 365-day max age"
-assert_file_contains "$UMASK_DROPIN" '^umask 027$' "cis: profile.d sets umask 027"
-mode_is "$SHARED_DIR" 755 "cis: UH_SHARED_DIRS is ignored"
+step strict apply >"$W/out"
+assert_file_contains "$DEFS" '^PASS_MAX_DAYS	365$' "strict: module 8 sets a 365-day max age"
+assert_file_contains "$UMASK_DROPIN" '^umask 027$' "strict: profile.d sets umask 027"
+mode_is "$SHARED_DIR" 755 "strict: UH_SHARED_DIRS is ignored"
 step modern apply >"$W/out"
 [[ "$(grep -cE '^umask 0[0-7]{2}$' "$BASHRC")" -eq 1 ]] \
     && pass_msg "switching profiles leaves one umask line in bash.bashrc" \
     || fail "bash.bashrc has $(grep -cE '^umask 0[0-7]{2}$' "$BASHRC") umask lines after a profile switch"
 step modern revert >"$W/out"
-[[ "$(snapshot)" == "$before" ]] && pass_msg "cis then modern: revert puts every file back" \
-    || fail "cis then modern: files differ after revert"
-mode_is "$SHARED_DIR" 755 "cis then modern: the shared directory's mode is back"
+[[ "$(snapshot)" == "$before" ]] && pass_msg "strict then modern: revert puts every file back" \
+    || fail "strict then modern: files differ after revert"
+mode_is "$SHARED_DIR" 755 "strict then modern: the shared directory's mode is back"
 
 finish

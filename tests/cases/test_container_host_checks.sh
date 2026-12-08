@@ -62,7 +62,7 @@ printf 'profile: none\n' > "$W/rke2/config.yaml.d/50-cis.yaml"
 out=$(lib "UH_RKE2_CONFIG='$W/rke2/config.yaml'; rke2_cis_sysctl_missing && echo missing || echo fine")
 [[ "$out" == fine ]] && pass_msg "RKE2 without the CIS profile: no warning" || fail "rke2 no cis: $out"
 
-# --- /tmp mount options in the CIS run ---------------------------------------------
+# --- /tmp mount options in the check run ---------------------------------------------
 # $1 = mountinfo lines after the root mount ("" for no /tmp mount), $2 = runtimes.
 tmp_checks() {
     { echo '22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw'; [[ -n "$1" ]] && printf '%s\n' "$1"; } > "$W/mountinfo"
@@ -103,7 +103,7 @@ out=$(lib 'cis_check_module "/tmp mounted noexec"')
 
 # --- audit buffer (module 7) --------------------------------------------------------
 out=$(lib 'audit_backlog_limit')
-[[ "$out" == 8192 ]] && pass_msg "audit buffer: 8192 (CIS) on a plain host" || fail "plain backlog: $out"
+[[ "$out" == 8192 ]] && pass_msg "audit buffer: 8192 (the minimum) on a plain host" || fail "plain backlog: $out"
 out=$(lib 'UH_FORWARDING_RUNTIMES=uh-fake-kubelet; audit_backlog_limit; _audit_rules_content | grep "^-b "')
 [[ "$out" == $'32768\n-b 32768' ]] && pass_msg "audit buffer: 32768 on a container or Kubernetes host, written to the rules" || fail "busy backlog: $out"
 out=$(lib 'UH_AUDIT_BACKLOG=65536; audit_backlog_limit')
@@ -119,7 +119,7 @@ out=$(lib 'UH_FORWARDING_RUNTIMES=uh-fake-kubelet; DRY_RUN=true; DISTRO_TYPE=deb
 grep -q 'Audit buffer 32768 events, not 8192: container or Kubernetes host (uh-fake-kubelet is installed)' <<<"$out" \
     && pass_msg "module 7 says why the buffer is bigger" || fail "module 7 log: $out"
 
-# --- lost audit events in the CIS run -------------------------------------------------
+# --- lost audit events in the check run -------------------------------------------------
 # $1 = auditctl -s output, $2 = root or user.
 lost_check() {
     lib "UH_QUIET_CHECKS=true; is_linux() { return 0; }

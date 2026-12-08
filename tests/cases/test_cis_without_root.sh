@@ -1,5 +1,5 @@
 #!/bin/bash
-# --cis-only, --json and --sarif run as a normal user. A check that needs root
+# --check-only, --json and --sarif run as a normal user. A check that needs root
 # to see its answer reports "not checked" instead of failing, and stays out of
 # the score; every other mode still refuses to run without root.
 #
@@ -39,14 +39,14 @@ as_user() {
 }
 strip() { sed 's/\x1b\[[0-9;]*m//g'; }
 
-# --- --cis-only as a normal user ---------------------------------------------
-raw=$(as_user --cis-only); rc=$?
+# --- --check-only as a normal user ---------------------------------------------
+raw=$(as_user --check-only); rc=$?
 out=$(strip <<< "$raw")
-assert_exit_code 0 "$rc" "--cis-only runs without root"
+assert_exit_code 0 "$rc" "--check-only runs without root"
 if grep -q 'must be run as root' <<< "$out"; then
-    fail "--cis-only refused to run without root"
+    fail "--check-only refused to run without root"
 else
-    pass_msg "--cis-only does not ask for root"
+    pass_msg "--check-only does not ask for root"
 fi
 assert_output_contains "$out" 'SSH root login disabled — not checked: /etc/ssh/sshd_config can only be read as root' \
     "an unreadable sshd_config makes the SSH checks not checked"
@@ -92,7 +92,7 @@ assert_output_contains "$sarif" '"ruleId": "ssh-root-login-disabled", "level": "
     "SARIF lists a not-checked check as a note, not a warning"
 
 # --- as root, the same checks are answered -----------------------------------
-root_out=$(LOG_FILE=/dev/null bash "$SCRIPT" --cis-only 2>&1 | strip)
+root_out=$(LOG_FILE=/dev/null bash "$SCRIPT" --check-only 2>&1 | strip)
 if grep -q 'not checked' <<< "$root_out"; then
     fail "a check was not checked although the run had root"
 else
@@ -104,7 +104,7 @@ assert_output_contains "$root_out" 'Firewall is active — No active firewall se
     "as root a missing firewall fails, as before"
 
 # --- every other mode still needs root ---------------------------------------
-for args in "--auto-mode --dry-run" "--verify" "--cis-only --revert" "--json --aide-verify x" "--revert"; do
+for args in "--auto-mode --dry-run" "--verify" "--check-only --revert" "--json --aide-verify x" "--revert"; do
     # shellcheck disable=SC2086  # args is a list of flags, split on purpose
     out=$(as_user $args </dev/null); rc=$?
     if [[ $rc -eq 1 ]] && grep -q 'must be run as root' <<< "$out"; then

@@ -1,7 +1,7 @@
 #!/bin/bash
 # --json and --sarif print the compliance results on stdout and nothing else,
 # as documents a script or code scanning can parse. Everything the run prints
-# for a person goes to stderr. Read-only, like --cis-only.
+# for a person goes to stderr. Read-only, like --check-only.
 source "${REPO_ROOT:-/repo}/tests/lib/assert.sh"
 REPO="${REPO_ROOT:-/repo}"
 require_root
@@ -43,7 +43,7 @@ assert_file_contains "$W/report.json" '"tool": "ultimate-hardening"' "JSON names
 assert_file_contains "$W/report.json" '"id": "ssh-root-login-disabled"' "JSON lists the SSH root login check by id"
 assert_file_contains "$W/report.sarif" '"version": "2.1.0"' "SARIF declares version 2.1.0"
 assert_file_contains "$W/report.sarif" '"ruleId": "' "SARIF reports at least one failed check (a stock container fails several)"
-if grep -q 'CIS Score:' "$W/report.json" "$W/report.sarif"; then
+if grep -q 'Score:' "$W/report.json" "$W/report.sarif"; then
     fail "the terminal score summary leaked into a report"
 else
     pass_msg "no terminal summary in either report"

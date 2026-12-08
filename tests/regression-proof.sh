@@ -41,9 +41,9 @@ echo "  Regression proof: do the tests catch historical bugs?"
 echo "=============================================================="
 echo ""
 
-# Bug 1: `return 0` placed before the CIS summary made it unreachable.
+# Bug 1: `return 0` placed before the score summary made it unreachable.
 mutate_and_check \
-  "unreachable CIS summary (return 0 early)" \
+  "unreachable score summary (return 0 early)" \
   lib/cis.sh cis_score \
 '
 import os
@@ -85,8 +85,8 @@ mutate_and_check \
 import os
 p=os.environ["REPO_ROOT"]+"/lib/cis.sh"
 s=open(p).read()
-old="    echo -e \"${WHITE}  CIS Score: ${CIS_SCORE}%  (${CHECKS_PASSED}/${total} checks passed)${NC}\""
-new="    [[ $CIS_SCORE -ge 101 ]] \u0026\u0026 echo -e \"${WHITE}  CIS Score: ${CIS_SCORE}%  (${CHECKS_PASSED}/${total} checks passed)${NC}\""
+old="    echo -e \"${WHITE}  Score: ${CIS_SCORE}%  (${CHECKS_PASSED}/${total} checks passed)   Profile: $(active_profile)${NC}\""
+new="    [[ $CIS_SCORE -ge 101 ]] \u0026\u0026 echo -e \"${WHITE}  Score: ${CIS_SCORE}%  (${CHECKS_PASSED}/${total} checks passed)   Profile: $(active_profile)${NC}\""
 assert old in s
 open(p,"w").write(s.replace(old,new,1))
 '

@@ -4,12 +4,12 @@
 source "${REPO_ROOT:-/repo}/tests/lib/assert.sh"
 require_root
 
-out=$(run_hardening --cis-only)
+out=$(run_hardening --check-only)
 
-assert_output_contains "$out" "CIS Score: [0-9]+%" "score line is printed"
+assert_output_contains "$out" "Score: [0-9]+%" "score line is printed"
 assert_output_contains "$out" "checks passed"      "check tally is printed"
 
-score=$(grep -oE 'CIS Score: [0-9]+' <<< "$out" | grep -oE '[0-9]+' | head -1)
+score=$(grep -oE 'Score: [0-9]+' <<< "$out" | grep -oE '[0-9]+' | head -1)
 if [[ -z "$score" ]]; then
     fail "score could not be parsed from output"
 elif [[ "$score" -lt 0 || "$score" -gt 100 ]]; then
@@ -18,11 +18,11 @@ else
     pass_msg "score parsed as ${score}% and in range"
 fi
 
-# --cis-only must be strictly read-only
+# --check-only must be strictly read-only
 [[ -f /etc/ssh/sshd_config ]] && {
     b=$(checksum /etc/ssh/sshd_config)
-    run_hardening --cis-only >/dev/null
-    assert_unchanged /etc/ssh/sshd_config "$b" "--cis-only modified nothing"
+    run_hardening --check-only >/dev/null
+    assert_unchanged /etc/ssh/sshd_config "$b" "--check-only modified nothing"
 }
 
 # One result is one line: a newline or carriage return in a label or detail

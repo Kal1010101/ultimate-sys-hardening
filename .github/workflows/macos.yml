@@ -13,7 +13,7 @@ on:
 # the Linux matrix uses Docker, which has no macOS images. GitHub's hosted
 # macOS runners are real Apple machines and free for public repositories.
 #
-# What is supported there, and what this checks: the read-only CIS checks and
+# What is supported there, and what this checks: the read-only compliance checks and
 # --dry-run. Applying hardening is Linux-only for now and must be refused.
 # Nothing here changes the runner.
 #
@@ -86,8 +86,8 @@ jobs:
       - name: Dry run restarts under the newer bash and completes
         run: printf 'Q\n' | sudo ./src/free/ultimate_hardening.sh --dry-run --auto-mode
 
-      - name: Read-only CIS checks
-        run: sudo ./src/free/ultimate_hardening.sh --cis-only
+      - name: Read-only compliance checks
+        run: sudo ./src/free/ultimate_hardening.sh --check-only
 
       - name: Applying hardening is refused on macOS
         run: |

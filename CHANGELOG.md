@@ -4,6 +4,23 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- The `cis` profile is now called `strict`, and `--cis-only` is now
+  `--check-only`. The old names still work and print the new one: `--profile
+  cis`, `UH_PROFILE=cis`, a host recorded as cis by an earlier release, and
+  `--cis-only` all run as before. The menu tag is `[strict ]`.
+- The score line is now `Score: N%` (was `CIS Score: N%`). Scripts that grep
+  the old line need updating; the README, the Packer example and the Ansible
+  role use the new one. `--json` and `--sarif` are unchanged.
+- Ansible role: `uh_mode: check` replaces `uh_mode: cis`, and the results
+  fact is `uh_checks`. The old mode and the old `uh_cis` fact still work.
+- Comments and the files the modules write cite DISA STIG IDs or a one-line
+  reason instead of CIS recommendation numbers. Existing hosts keep their
+  current files until the module runs again; nothing about the settings
+  changes.
+
 ## [2.8.3] — 2026-12-03
 
 ### Fixed

@@ -21,8 +21,8 @@
 #  Apply a module and its tag flips on the next redraw; revert it and the
 #  tag flips back.
 #
-#  Where that state comes from: refresh_module_states() runs the real CIS
-#  compliance checks in quiet mode (UH_QUIET_CHECKS) and maps each result
+#  Where that state comes from: refresh_module_states() runs the real
+#  read-only checks in quiet mode (UH_QUIET_CHECKS) and maps each result
 #  back to the module that owns it via cis_check_module() in lib/cis.sh.
 #  A module reads [enable ] only when EVERY compliance check mapped to it
 #  passes. That means a module's tag and its compliance-check row can never
@@ -31,7 +31,7 @@
 #  Modules with no compliance check of their own fall back to
 #  module_probe_state() below — a direct look at the system, written to
 #  mirror that module's own condition rather than approximate it. Adding
-#  real CIS checks for them would change the published CIS score, so that is
+#  real checks for them would change the published score, so that is
 #  deliberately left as a separate decision.
 # =============================================================================
 
@@ -413,7 +413,7 @@ _risk_tag() {
 _state_tag() {
     case "$1:${2:-}" in
         on:modern) printf '%b' "${GREEN}[modern ]${NC}" ;;
-        on:cis)    printf '%b' "${GREEN}[cis    ]${NC}" ;;
+        on:strict) printf '%b' "${GREEN}[strict ]${NC}" ;;
         on:*) printf '%b' "${GREEN}[enable ]${NC}" ;;
         na:*) printf '%b' "${CYAN}[  N/A  ]${NC}" ;;
         *)    printf '%b' "${YELLOW}[disable]${NC}" ;;
@@ -536,7 +536,7 @@ render_module_list() {
 }
 
 # One bordered, correctly-padded row for a tier's feature box:
-#   menu_box_row 64 "A" "Auto-Fix All CIS Issues"
+#   menu_box_row 64 "A" "Auto-Fix All Failed Checks"
 #
 # Padding is computed from the row's real character count rather than
 # hand-counted into a format string. The rows these replaced padded by eye
@@ -597,7 +597,7 @@ show_profile_menu() {
         "No forced password changes (NIST SP 800-63B-4)" \
         "Compilers stay available to developers" \
         "Team members can edit each other's files"
-    _profile_card 2 CIS "CIS Benchmark defaults, for audits and locked-down servers" \
+    _profile_card 2 Strict "Stricter defaults, for audits and locked-down servers" \
         "Passwords expire after 365 days" \
         "Compiler restriction included in \"apply all\"" \
         "New files are private to their owner"
@@ -616,7 +616,7 @@ show_profile_menu() {
         [[ -z "$choice" && -n "$recorded" ]] && choice="$recorded"
         case "$choice" in
             1|modern) UH_PROFILE=modern; UH_PROFILE_SOURCE=menu; return 0 ;;
-            2|cis)    UH_PROFILE=cis;    UH_PROFILE_SOURCE=menu; return 0 ;;
+            2|strict|cis) UH_PROFILE=strict; UH_PROFILE_SOURCE=menu; return 0 ;;
             Q|q) return 1 ;;
             *) log_error "Invalid choice: '$choice' (1, 2$( [[ -n "$recorded" ]] && echo ", Enter") or Q)" ;;
         esac

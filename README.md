@@ -95,7 +95,7 @@ opens the interactive menu in dry-run mode on Ubuntu (for Rocky Linux, use
 docker run --rm -it ubuntu:24.04 bash -c "apt-get update -qq && apt-get install -y -qq git ca-certificates openssh-server >/dev/null && git clone --branch v2.8.3 https://github.com/Kal1010101/ultimate-sys-hardening.git && cd ultimate-sys-hardening && ./src/free/ultimate_hardening.sh --dry-run"
 ```
 
-Swap `--dry-run` for `--cis-only` to see the compliance score, or apply it
+Swap `--dry-run` for `--check-only` to see the compliance score, or apply it
 for real with `--auto-mode`; it is a container, so nothing is at stake.
 
 ### Install a release package
@@ -146,7 +146,7 @@ new format.
 
 23 modules, each independently selectable from the menu. The interactive menu
 shows a live `[enable ]` / `[disable]` / `[  N/A  ]` status per module, derived
-from the same compliance checks `--cis-only` runs:
+from the same compliance checks `--check-only` runs:
 
 | # | Module | Risk | What it does |
 |---|--------|------|--------------|
@@ -155,9 +155,9 @@ from the same compliance checks `--cis-only` runs:
 | 3 | Firewall | Medium | nftables, UFW or firewalld — default-deny inbound on **IPv4 and IPv6** |
 | 4 | Fail2Ban | Safe | SSH jail, ban after 3 failures; repeat bans grow longer up to a week (fail2ban 0.11+); a recidive jail for addresses banned 5 times a day; nginx, Apache and Postfix jails only where they are installed. Checked with `fail2ban-client -t` first, falling back to the SSH jail alone |
 | 5 | File permissions | Safe | `/etc/shadow`, `/etc/passwd`, sticky `/tmp` |
-| 6 | Kernel / network | Safe | 36 sysctl parameters, each with its CIS or STIG source in the file — ASLR, BPF and ptrace limits, SYN cookies, redirects, martians, IPv6 source routing and router adverts (left on where they give the host its IPv6 address). IP forwarding is left as it is on hosts that route traffic: container hosts and Kubernetes nodes (dockerd, containerd, podman, crio, kubelet, k3s, rke2, lxd, incusd), WireGuard or tun interfaces, or a sysctl file that turns forwarding on. The run says why, an interactive run asks first, and the CIS check reports it as waived. `UH_KEEP_FORWARDING=yes` or `no` decides for you. A key that a Kubernetes sysctl file also sets (RKE2's `60-rke2-cis.conf`, `90-kubelet.conf`) is left to it, and a warning names the fix when RKE2's CIS profile is set without that file |
-| 7 | Auditd | Safe | The CIS 6.3.3 rule groups (identity, sudoers and sudo log, time and network changes, logins and sessions, permission changes, failed access, deletions, MAC policy, module loading, mounts) plus one rule per setuid/setgid program; 32- and 64-bit syscalls, each checked against the kernel's table so none is rejected. `UH_AUDIT_IMMUTABLE=true` locks the rules until reboot (`-e 2`). The kernel's audit buffer is 8192 events, 32768 on container or Kubernetes hosts, where container starts and mounts come in bursts (`UH_AUDIT_BACKLOG` sets it); the compliance check reports any events the kernel dropped |
-| 8 | Password policy | Safe | `login.defs` only — **PAM is never modified**. cis: maximum password age 365 days; modern: no forced expiry (NIST SP 800-63B-4), and the age check is reported as waived. Applies to accounts created afterwards |
+| 6 | Kernel / network | Safe | 36 sysctl parameters, each with its STIG control or a one-line reason in the file — ASLR, BPF and ptrace limits, SYN cookies, redirects, martians, IPv6 source routing and router adverts (left on where they give the host its IPv6 address). IP forwarding is left as it is on hosts that route traffic: container hosts and Kubernetes nodes (dockerd, containerd, podman, crio, kubelet, k3s, rke2, lxd, incusd), WireGuard or tun interfaces, or a sysctl file that turns forwarding on. The run says why, an interactive run asks first, and the compliance check reports it as waived. `UH_KEEP_FORWARDING=yes` or `no` decides for you. A key that a Kubernetes sysctl file also sets (RKE2's `60-rke2-cis.conf`, `90-kubelet.conf`) is left to it, and a warning names the fix when RKE2's CIS profile is set without that file |
+| 7 | Auditd | Safe | The standard rule groups (identity, sudoers and sudo log, time and network changes, logins and sessions, permission changes, failed access, deletions, MAC policy, module loading, mounts) plus one rule per setuid/setgid program; 32- and 64-bit syscalls, each checked against the kernel's table so none is rejected. `UH_AUDIT_IMMUTABLE=true` locks the rules until reboot (`-e 2`). The kernel's audit buffer is 8192 events, 32768 on container or Kubernetes hosts, where container starts and mounts come in bursts (`UH_AUDIT_BACKLOG` sets it); the compliance check reports any events the kernel dropped |
+| 8 | Password policy | Safe | `login.defs` only — **PAM is never modified**. strict: maximum password age 365 days; modern: no forced expiry (NIST SP 800-63B-4), and the age check is reported as waived. Applies to accounts created afterwards |
 | 9 | SUID/SGID | **High** | Strips SUID outside a safe list, inventory recorded |
 | 10 | AIDE | Safe | File integrity baseline + daily cron check |
 | 11 | rkhunter | Safe | Rootkit scanner with daily scan |
@@ -168,10 +168,10 @@ from the same compliance checks `--cis-only` runs:
 | 16 | GRUB password | **High** | PBKDF2 bootloader password; interactive only |
 | 17 | Docker security | Medium | Inter-container comms off, live-restore, log rotation, merged into your daemon.json; userns-remap where Docker holds no data yet. `--dry-run` says whether Docker would restart and warns when containers share the default bridge |
 | 18 | ModSecurity | Medium | WAF + core rule set, only if Apache/httpd is present |
-| 19 | Unused kernel modules | Safe | Blacklists DCCP, SCTP, RDS, TIPC, ATM and CAN, the CIS uncommon filesystems (cramfs, freevxfs, hfs, hfsplus, jffs2, squashfs, udf) and FireWire (STIG); Bluetooth too with `UH_BLACKLIST_BLUETOOTH=true`. squashfs is left alone where snapd needs it. |
+| 19 | Unused kernel modules | Safe | Blacklists DCCP, SCTP, RDS, TIPC, ATM and CAN, the uncommon filesystems (cramfs, freevxfs, hfs, hfsplus, jffs2, squashfs, udf) and FireWire (STIG); Bluetooth too with `UH_BLACKLIST_BLUETOOTH=true`. squashfs is left alone where snapd needs it. |
 | 20 | Compiler access | Medium | Restricts gcc/clang to root, records original modes. Left out of "apply all" under the modern profile |
 | 21 | Remote syslog | Safe | Forwards to a collector over UDP, TCP or TLS (`UH_SYSLOG_PROTO`, `UH_SYSLOG_TLS_CA`). TLS verifies the collector and queues to disk while it is unreachable. |
-| 22 | UMASK hardening | Safe | cis: default umask 027. modern: 007, falling back to 027 where users share a primary group or accounts come from a directory service (SSSD, LDAP, NIS, winbind); `UH_SHARED_DIRS` turns listed directories into group workspaces (setgid 2770 and default ACLs), reverted with the module |
+| 22 | UMASK hardening | Safe | strict: default umask 027. modern: 007, falling back to 027 where users share a primary group or accounts come from a directory service (SSSD, LDAP, NIS, winbind); `UH_SHARED_DIRS` turns listed directories into group workspaces (setgid 2770 and default ACLs), reverted with the module |
 | 23 | Base system | Medium | `/dev/shm` mounted nodev,nosuid,noexec (fstab line checked with `findmnt --verify`, then remounted); time sync on (the running daemon kept, else systemd-timesyncd or chrony); sudo `use_pty` and a log file in a drop-in checked with `visudo`, never editing `/etc/sudoers`. `UH_SKIP_SETTINGS=dev_shm`, `time_sync`, `use_pty` or `logfile` leaves a part out |
 
 ## Trust
@@ -225,7 +225,7 @@ without systemd, so service handling takes a different path than on Arch.*
 **Unix / BSD** — macOS (Homebrew), FreeBSD, OpenBSD, NetBSD, Solaris
 *(detected and adapted; coverage is thinner than Linux)*
 
-*On macOS the tool runs the read-only checks (`--cis-only`) and `--dry-run`
+*On macOS the tool runs the read-only checks (`--check-only`) and `--dry-run`
 only; applying hardening there is not supported yet. It needs bash 4 or newer,
 and macOS ships 3.2: run `brew install bash` once and the script uses it.*
 
@@ -238,14 +238,14 @@ Init systems: systemd, OpenRC, SysV, BSD rc.d
 ```
 sudo ./src/free/ultimate_hardening.sh [OPTIONS]
 
-  --profile <modern|cis>
+  --profile <modern|strict>
                    Hardening profile (see Profiles below)
   --auto-mode      Run without interactive prompts
   --safe-only      With --auto-mode, skip the two High-risk modules (9, 16)
   --dry-run        Show what would change, apply nothing
-  --cis-only       Run read-only CIS checks, print score, exit (no root needed)
-  --json           Like --cis-only, but print the results as JSON on stdout
-  --sarif          Like --cis-only, but print them as SARIF 2.1.0 (code scanning)
+  --check-only     Run read-only compliance checks, print score, exit (no root needed)
+  --json           Like --check-only, but print the results as JSON on stdout
+  --sarif          Like --check-only, but print them as SARIF 2.1.0 (code scanning)
   --skip-backup    Skip creating the backup directory (disables revert)
   --revert         Restore everything from backup
   --revert-suid    Restore only SUID/SGID permissions
@@ -270,22 +270,25 @@ directly with `sudo UH_USB_STORAGE_BLACKLIST=false ./src/free/ultimate_hardening
 Two targets for the same engine. The interactive menu opens on a profile
 screen; P in the hardening menu goes back to it, and Q there quits.
 
-| Module | modern — shared/multi-user servers | cis — audits and locked-down servers |
+| Module | modern — shared/multi-user servers | strict — audits and locked-down servers |
 |---|---|---|
 | 8 Password policy | no forced expiry (NIST SP 800-63B-4); the age check is reported as `waived` | maximum age 365 days; the check passes or fails |
 | 20 Compiler access | left out of "apply all" (24/25), still in the menu | included in "apply all" |
 | 22 UMASK | `007`, or `027` where users share a primary group or accounts come from a directory service; optional `UH_SHARED_DIRS` | `027` |
 
 Every other module is the same under both. Interactive: you choose. Scripts:
-cis unless you pass `--profile modern` (or set `UH_PROFILE=modern`). A run
+strict unless you pass `--profile modern` (or set `UH_PROFILE=modern`). A run
 without either uses the profile last applied on the host, so a host hardened
-as modern is not scored as cis by a nightly `--cis-only`. The menu tags a
-module applied with the other profile `[modern ]` or `[cis    ]`.
+as modern is not scored as strict by a nightly `--check-only`. The menu tags a
+module applied with the other profile `[modern ]` or `[strict ]`.
+
+Earlier releases called the strict profile `cis` and `--check-only`
+`--cis-only`. Both old names still work and print the new one.
 
 ```
 sudo ./src/free/ultimate_hardening.sh --auto-mode --profile modern
 sudo UH_SHARED_DIRS="/srv/team" ./src/free/ultimate_hardening.sh --auto-mode --profile modern
-./src/free/ultimate_hardening.sh --cis-only --profile modern
+./src/free/ultimate_hardening.sh --check-only --profile modern
 ```
 
 ### Skipping single settings
@@ -315,7 +318,7 @@ naming each problem, when something broke.
 
 ### Compliance results for scripts and CI
 
-`--json` and `--sarif` run the same read-only checks as `--cis-only` and print
+`--json` and `--sarif` run the same read-only checks as `--check-only` and print
 only the document on stdout; everything else goes to stderr. JSON carries the
 score and, per check, an id, title, status (`pass`, `fail` or `not_checked`),
 detail, owning module and suggested fix. SARIF lists every check as a rule and
@@ -328,11 +331,11 @@ sudo ./src/free/ultimate_hardening.sh --sarif > hardening.sarif
 
 ### Checking without root
 
-`--cis-only`, `--json` and `--sarif` only read, so they also run as a normal
+`--check-only`, `--json` and `--sarif` only read, so they also run as a normal
 user, if you would rather score a system before giving the tool root:
 
 ```bash
-./src/free/ultimate_hardening.sh --cis-only
+./src/free/ultimate_hardening.sh --check-only
 ```
 
 A few checks need root to see their answer: the SSH settings where
@@ -344,7 +347,7 @@ left out of the score; SARIF lists them as notes. The run log goes to
 `--dry-run` included, needs root: a preview that cannot read the SSH, firewall
 and sudoers state would describe the wrong changes.
 
-Both exit 0 whatever the score, as `--cis-only` does; read the score from the
+Both exit 0 whatever the score, as `--check-only` does; read the score from the
 document to gate a pipeline.
 
 ### Ansible
@@ -403,11 +406,11 @@ from trusted media removes that.
 
 ## CI and image builds
 
-`--cis-only` exits after printing a machine-readable score, which makes it usable
+`--check-only` exits after printing a machine-readable score, which makes it usable
 as a build gate:
 
 ```bash
-score=$(sudo ./src/free/ultimate_hardening.sh --cis-only | grep -oP 'CIS Score: \K[0-9]+')
+score=$(sudo ./src/free/ultimate_hardening.sh --check-only | grep -oP 'Score: \K[0-9]+')
 [ "$score" -lt 80 ] && exit 1
 ```
 
@@ -417,16 +420,16 @@ that hardens an AMI and fails the build if the score regresses.
 ## Tiers
 
 The free tier is MIT licensed with no expiry: all 23 hardening modules, the
-CIS checks, dry-run and full revert. It is actively developed: tagged releases,
+compliance checks, dry-run and full revert. It is actively developed: tagged releases,
 a changelog, and a module set that keeps growing. Paid tiers run the same 23 modules and add
 reporting, fleet management and a few extra hardening modules on top.
 
 What the free tier looks like:
 
 <details>
-<summary>Pick a profile: modern or CIS, in plain words</summary>
+<summary>Pick a profile: modern or strict, in plain words</summary>
 
-<img src="docs/images/readme/profile-menu.png" alt="The profile screen: two cards, Modern for shared servers (no forced password changes, compilers stay available, team members can edit each other&#x27;s files) and CIS for audits and locked-down servers (passwords expire after 365 days, compiler restriction in apply all, new files private to their owner).">
+<img src="docs/images/readme/profile-menu.png" alt="The profile screen: two cards, Modern for shared servers (no forced password changes, compilers stay available, team members can edit each other&#x27;s files) and Strict for audits and locked-down servers (passwords expire after 365 days, compiler restriction in apply all, new files private to their owner).">
 </details>
 
 <details>
@@ -465,7 +468,7 @@ those tiers, which are coming soon.
 
 | Standard | Status |
 |----------|--------|
-| CIS Benchmarks | Not certified, and not an assessment against any Benchmark. The checks and the score are the tool's own. |
+| Third-party benchmarks | Not certified, and not an assessment against any third-party benchmark. The checks and the score are the tool's own. |
 | Automated remediation | Available |
 | Continuous compliance / drift | Enterprise |
 | OpenSCAP | Enterprise — wraps `oscap`, folds results into reports |

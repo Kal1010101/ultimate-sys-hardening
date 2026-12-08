@@ -49,7 +49,7 @@ PRESS_ENTER = "  Press Enter to return to the menu..."
 CHOICE_PROMPT = "\x1b[1;37mChoice:\x1b[0m "
 DISTRO_PROMPT = "Enter choice (0-13): "
 # The run opens on the profile screen (same Choice: prompt as the menu); the
-# demo answers it with cis, and P at the end of each run comes back to it.
+# demo answers it with strict, and P at the end of each run comes back to it.
 PROFILE_TITLE = "CHOOSE A HARDENING PROFILE"
 PROFILE_KEY = "2"
 
@@ -132,7 +132,7 @@ name, first = load(ORDER[0])
 profile_screen = first[0]
 profile, after = split_menu(name, profile_screen)
 if after.partition("\n")[0].strip() != PROFILE_KEY:
-    fail("%s: the profile screen was not answered %s (cis)" % (name, PROFILE_KEY))
+    fail("%s: the profile screen was not answered %s (strict)" % (name, PROFILE_KEY))
 profile = profile.rstrip("\n") + "\n"
 distro_screen = first[1]
 d = distro_screen.find(DISTRO_PROMPT)

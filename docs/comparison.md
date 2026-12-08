@@ -72,7 +72,7 @@ server:
 1. `lynis audit system`: a baseline from an independent tool.
 2. `ultimate-harden --auto-mode --safe-only --dry-run`: read what would change.
 3. `ultimate-harden --auto-mode --safe-only`: apply it, with a backup.
-4. `lynis audit system` again, and `ultimate-harden --cis-only` for the score.
+4. `lynis audit system` again, and `ultimate-harden --check-only` for the score.
 5. Where an audit needs an official profile, scan with OpenSCAP.
 
 If anything breaks, `ultimate-harden --revert` puts it back.

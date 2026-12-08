@@ -11,7 +11,7 @@ REPO="${REPO_ROOT:-/repo}"
 require_file /etc/ssh/sshd_config
 [[ -r /etc/ssh/sshd_config ]] || skip "sshd_config not readable without root"
 
-# $1 = stubbed `sshd -T` output. Prints the CIS results, one per line.
+# $1 = stubbed `sshd -T` output. Prints the check results, one per line.
 cis_results() {
     SSHD_T="$1" bash -c '
         source "$1/lib/core.sh"; source "$1/lib/platform.sh"

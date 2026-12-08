@@ -2,11 +2,11 @@
 - name: Check the role's settings
   ansible.builtin.assert:
     that:
-      - uh_mode in ['dry-run', 'apply', 'cis']
+      - uh_mode in ['dry-run', 'apply', 'check', 'cis']
       - uh_install_method in ['package', 'git', 'none']
       - uh_settings is mapping
     fail_msg: >-
-      uh_mode must be dry-run, apply or cis (got {{ uh_mode }}); uh_install_method
+      uh_mode must be dry-run, apply or check (got {{ uh_mode }}); uh_install_method
       must be package, git or none (got {{ uh_install_method }}); uh_settings must be a mapping.
     quiet: true
 
@@ -36,7 +36,7 @@
 - name: Score the host before any change
   ansible.builtin.command: "{{ uh_command }} --json"
   environment: "{{ uh_settings }}"
-  register: uh_cis_before
+  register: uh_checks_before
   changed_when: false
   check_mode: false
 
@@ -61,26 +61,31 @@
 - name: Score the host after hardening
   ansible.builtin.command: "{{ uh_command }} --json"
   environment: "{{ uh_settings }}"
-  register: uh_cis_after
+  register: uh_checks_after
   changed_when: >-
-    (uh_cis_after.stdout | from_json).checks | map(attribute='passed') | list
-    != (uh_cis_before.stdout | from_json).checks | map(attribute='passed') | list
+    (uh_checks_after.stdout | from_json).checks | map(attribute='passed') | list
+    != (uh_checks_before.stdout | from_json).checks | map(attribute='passed') | list
   when: uh_apply is not skipped
 
 - name: Record the results
   ansible.builtin.set_fact:
-    uh_cis: "{{ ((uh_cis_after if uh_apply is not skipped else uh_cis_before).stdout) | from_json }}"
+    uh_checks: "{{ ((uh_checks_after if uh_apply is not skipped else uh_checks_before).stdout) | from_json }}"
     uh_reboot_required: "{{ uh_apply is not skipped and uh_apply.rc == 10 }}"
+
+# uh_checks was uh_cis in earlier releases; playbooks that read it keep working.
+- name: Keep the old name of the results fact
+  ansible.builtin.set_fact:
+    uh_cis: "{{ uh_checks }}"
 
 - name: Show the compliance score
   ansible.builtin.debug:
     msg: >-
-      CIS score {{ uh_cis.score }}% ({{ uh_cis.passed }}/{{ uh_cis.total }} checks passed){{
-      '' if uh_apply is skipped else ', was ' ~ (uh_cis_before.stdout | from_json).score ~ '% before' }}
+      Score {{ uh_checks.score }}% ({{ uh_checks.passed }}/{{ uh_checks.total }} checks passed){{
+      '' if uh_apply is skipped else ', was ' ~ (uh_checks_before.stdout | from_json).score ~ '% before' }}
 
 - name: Save the compliance results on the controller
   ansible.builtin.copy:
-    content: "{{ uh_cis | to_nice_json }}\n"
+    content: "{{ uh_checks | to_nice_json }}\n"
     dest: "{{ uh_report_dir }}/{{ inventory_hostname }}.json"
     # It lists the host's failed checks: a map of its weak spots.
     mode: "0600"

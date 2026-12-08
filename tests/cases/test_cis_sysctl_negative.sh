@@ -1,5 +1,5 @@
 #!/bin/bash
-# Each kernel-parameter CIS check must reject a wrong sysctl value. The scan
+# Each kernel-parameter compliance check must reject a wrong sysctl value. The scan
 # used to only prove checks ran without errors; nothing asserted each specific
 # check actually fails when the hardened value is missing. sysctl is stubbed to
 # feed each check both a passing value and a failing one, and the result is
@@ -10,7 +10,7 @@
 source "${REPO_ROOT:-/repo}/tests/lib/assert.sh"
 REPO="${REPO_ROOT:-/repo}"
 
-# $1 = sysctl key, $2 = value sysctl -n should return. Runs the CIS checks and
+# $1 = sysctl key, $2 = value sysctl -n should return. Runs the compliance checks and
 # prints all CHECK_RESULTS lines.
 sysctl_check() {
     local key=$1 value=$2

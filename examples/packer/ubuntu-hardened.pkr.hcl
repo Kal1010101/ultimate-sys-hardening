@@ -90,8 +90,8 @@ build {
   provisioner "shell" {
     inline = [
       "set -euo pipefail",
-      "sudo bash /tmp/uh/src/free/ultimate_hardening.sh --auto-mode --cis-only | tee /tmp/cis.txt",
-      "score=$(grep -oP 'CIS Score: \\K[0-9]+' /tmp/cis.txt | head -1)",
+      "sudo bash /tmp/uh/src/free/ultimate_hardening.sh --auto-mode --check-only | tee /tmp/checks.txt",
+      "score=$(grep -oP 'Score: \\K[0-9]+' /tmp/checks.txt | head -1)",
       "echo \"Final score: $${score}%\"",
       "if [ \"$${score}\" -lt 80 ]; then echo 'FAIL: score below 80% threshold'; exit 1; fi",
     ]
@@ -100,7 +100,7 @@ build {
   # 5. Clean up build artifacts so they don't ship in the image
   provisioner "shell" {
     inline = [
-      "sudo rm -rf /tmp/uh /tmp/cis.txt",
+      "sudo rm -rf /tmp/uh /tmp/checks.txt",
       "sudo rm -f /var/log/ultimate_hardening_*.log",
       "sudo cloud-init clean --logs || true",
     ]

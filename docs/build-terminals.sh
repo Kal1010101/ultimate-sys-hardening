@@ -95,13 +95,13 @@ block_modules() {
         demo_states
         box_top
         box_line "${CYAN}       ULTIMATE HARDENING ${UH_VERSION} — FREE TIER${NC}"
-        box_line "${CYAN}       Platform: ${WHITE}rhel${CYAN}   Profile: ${WHITE}cis${NC}"
+        box_line "${CYAN}       Platform: ${WHITE}rhel${CYAN}   Profile: ${WHITE}strict${NC}"
         box_bottom
         echo ""
         echo -e "  ${YELLOW}${WARNING} DRY RUN — nothing will be modified${NC}"
         echo ""
         echo -e "  ${WHITE}[enable ]${NC} already in place   ${WHITE}[disable]${NC} not applied yet   ${WHITE}[  N/A  ]${NC} not applicable here"
-        echo -e "  ${WHITE}[cis    ]${NC} ${WHITE}[modern ]${NC} in place, applied with that profile"
+        echo -e "  ${WHITE}[strict ]${NC} ${WHITE}[modern ]${NC} in place, applied with that profile"
         echo ""
         render_module_list
         echo ""
@@ -115,7 +115,7 @@ block_modules() {
 
 block_cis() {
     run_block '
-        log_cis "Running CIS-aligned compliance checks (read-only)"
+        log_cis "Running compliance checks (read-only)"
         # record_check is the real printer: it derives the remediation hint from
         # cis_check_module() and counts the score. Only the pass/fail values
         # below are demo data.

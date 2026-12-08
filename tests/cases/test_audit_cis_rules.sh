@@ -1,5 +1,5 @@
 #!/bin/bash
-# Module 7's generated rules: the CIS groups are there, every -S syscall is
+# Module 7's generated rules: the standard groups are there, every -S syscall is
 # one this arch knows (auditctl stops loading a file at the first unknown
 # name), watches never sit under a missing directory, -e 2 only on request,
 # and in a container where auditd can run, auditctl accepts every line.

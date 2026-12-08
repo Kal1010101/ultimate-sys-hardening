@@ -317,13 +317,13 @@
 <!-- BEGIN generated modules: ./docs/build-terminals.sh -->
 <span class="c-c">╔══════════════════════════════════════════════════════════════════╗</span>
 <span class="c-c">║</span><span class="c-c">       ULTIMATE HARDENING 2.8.3 — FREE TIER</span>                       <span class="c-c">║</span>
-<span class="c-c">║</span><span class="c-c">       Platform: </span><span class="c-w">rhel</span><span class="c-c">   Profile: </span><span class="c-w">cis</span>                              <span class="c-c">║</span>
+<span class="c-c">║</span><span class="c-c">       Platform: </span><span class="c-w">rhel</span><span class="c-c">   Profile: </span><span class="c-w">strict</span>                           <span class="c-c">║</span>
 <span class="c-c">╚══════════════════════════════════════════════════════════════════╝</span>
 
   <span class="c-a">⚠️ DRY RUN — nothing will be modified</span>
 
   <span class="c-w">[enable ]</span> already in place   <span class="c-w">[disable]</span> not applied yet   <span class="c-w">[  N/A  ]</span> not applicable here
-  <span class="c-w">[cis    ]</span> <span class="c-w">[modern ]</span> in place, applied with that profile
+  <span class="c-w">[strict ]</span> <span class="c-w">[modern ]</span> in place, applied with that profile
 
    1) System updates                   <span class="c-g">(Safe)  </span>  <span class="c-g">[enable ]</span>
    2) SSH hardening                    <span class="c-a">(Medium)</span>  <span class="c-g">[enable ]</span>
@@ -420,8 +420,8 @@
   <span class="c-c">│</span>  • Compilers stay available to developers                      <span class="c-c">│</span>
   <span class="c-c">│</span>  • Team members can edit each other&#x27;s files                    <span class="c-c">│</span>
   <span class="c-c">└────────────────────────────────────────────────────────────────┘</span>
-  <span class="c-c">┌─</span><span class="c-g"> 2)</span> <span class="c-w">CIS</span> <span class="c-c">───────────────────────────────────────────────────────┐</span>
-  <span class="c-c">│</span>  CIS Benchmark defaults, for audits and locked-down servers    <span class="c-c">│</span>
+  <span class="c-c">┌─</span><span class="c-g"> 2)</span> <span class="c-w">Strict</span> <span class="c-c">────────────────────────────────────────────────────┐</span>
+  <span class="c-c">│</span>  Stricter defaults, for audits and locked-down servers         <span class="c-c">│</span>
   <span class="c-c">│</span>  • Passwords expire after 365 days                             <span class="c-c">│</span>
   <span class="c-c">│</span>  • Compiler restriction included in &quot;apply all&quot;                <span class="c-c">│</span>
   <span class="c-c">│</span>  • New files are private to their owner                        <span class="c-c">│</span>
@@ -472,10 +472,10 @@
         <span class="dot" style="background:#f85149"></span>
         <span class="dot" style="background:#d29922"></span>
         <span class="dot" style="background:#3fb950"></span>
-        <span class="term-title">ultimate_hardening.sh --cis-only</span>
+        <span class="term-title">ultimate_hardening.sh --check-only</span>
       </div>
 <div class="term-body"><!-- BEGIN generated cis: ./docs/build-terminals.sh -->
-<div class="ln">📊 Running CIS-aligned compliance checks (read-only)</div><div class="ln"><span class="c-g">✅</span>   /home is a separate partition</div><div class="ln"><span class="c-g">✅</span>   /tmp is a separate partition</div><div class="ln"><span class="c-a">⚠️</span>   /var is a separate partition — Not a separate mount point — Not automated — separate partitions are an OS-install-time decision, not something a running system can safely repartition</div><div class="ln"><span class="c-a">⚠️</span>   /var/log is a separate partition — Not a separate mount point — Not automated — separate partitions are an OS-install-time decision, not something a running system can safely repartition</div><div class="ln"><span class="c-a">⚠️</span>   /var/tmp is a separate partition — Not a separate mount point — Not automated — separate partitions are an OS-install-time decision, not something a running system can safely repartition</div><div class="ln"><span class="c-g">✅</span>   /tmp mounted nodev</div><div class="ln"><span class="c-g">✅</span>   /tmp mounted nosuid</div><div class="ln"><span class="c-g">✅</span>   /tmp mounted noexec</div><div class="ln"><span class="c-g">✅</span>   SSH root login disabled</div><div class="ln"><span class="c-g">✅</span>   SSH password authentication disabled</div><div class="ln"><span class="c-g">✅</span>   SSH X11 forwarding disabled</div><div class="ln"><span class="c-g">✅</span>   SSH empty passwords rejected</div><div class="ln"><span class="c-g">✅</span>   SSH MaxAuthTries is 3 or fewer</div><div class="ln"><span class="c-g">✅</span>   auditd is running</div><div class="ln"><span class="c-g">✅</span>   fail2ban is running</div><div class="ln"><span class="c-g">✅</span>   Firewall is active</div><div class="ln"><span class="c-g">✅</span>   ASLR fully enabled</div><div class="ln"><span class="c-g">✅</span>   IP forwarding disabled</div><div class="ln"><span class="c-g">✅</span>   TCP SYN cookies enabled</div><div class="ln"><span class="c-g">✅</span>   Kernel log restricted to root</div><div class="ln"><span class="c-g">✅</span>   Kernel pointers hidden</div><div class="ln"><span class="c-g">✅</span>   SUID core dumps disabled</div><div class="ln"><span class="c-g">✅</span>   Password max age is 365 days or fewer</div><div class="ln"><span class="c-g">✅</span>   /etc/passwd permissions are 644 or stricter</div><div class="ln"><span class="c-g">✅</span>   /etc/shadow permissions are 640 or stricter</div><div class="ln"><span class="c-g">✅</span>   /etc/group permissions are 644 or stricter</div><div class="ln"><span class="c-g">✅</span>   /etc/gshadow permissions are 640 or stricter</div><div class="ln"><span class="c-g">✅</span>   Mandatory access control is enforcing</div><div class="ln"></div><div class="ln"><span class="c-c">══════════════════════════════════════════════════════════════════</span></div><div class="ln"><span class="c-w">  CIS Score: 89%  (25/28 checks passed)   Profile: cis</span></div><div class="ln"><span class="c-a">  ⚠️ 3 check(s) need attention</span></div><div class="ln"><span class="c-c">══════════════════════════════════════════════════════════════════</span></div><div class="ln"></div>
+<div class="ln">📊 Running compliance checks (read-only)</div><div class="ln"><span class="c-g">✅</span>   /home is a separate partition</div><div class="ln"><span class="c-g">✅</span>   /tmp is a separate partition</div><div class="ln"><span class="c-a">⚠️</span>   /var is a separate partition — Not a separate mount point — Not automated — separate partitions are an OS-install-time decision, not something a running system can safely repartition</div><div class="ln"><span class="c-a">⚠️</span>   /var/log is a separate partition — Not a separate mount point — Not automated — separate partitions are an OS-install-time decision, not something a running system can safely repartition</div><div class="ln"><span class="c-a">⚠️</span>   /var/tmp is a separate partition — Not a separate mount point — Not automated — separate partitions are an OS-install-time decision, not something a running system can safely repartition</div><div class="ln"><span class="c-g">✅</span>   /tmp mounted nodev</div><div class="ln"><span class="c-g">✅</span>   /tmp mounted nosuid</div><div class="ln"><span class="c-g">✅</span>   /tmp mounted noexec</div><div class="ln"><span class="c-g">✅</span>   SSH root login disabled</div><div class="ln"><span class="c-g">✅</span>   SSH password authentication disabled</div><div class="ln"><span class="c-g">✅</span>   SSH X11 forwarding disabled</div><div class="ln"><span class="c-g">✅</span>   SSH empty passwords rejected</div><div class="ln"><span class="c-g">✅</span>   SSH MaxAuthTries is 3 or fewer</div><div class="ln"><span class="c-g">✅</span>   auditd is running</div><div class="ln"><span class="c-g">✅</span>   fail2ban is running</div><div class="ln"><span class="c-g">✅</span>   Firewall is active</div><div class="ln"><span class="c-g">✅</span>   ASLR fully enabled</div><div class="ln"><span class="c-g">✅</span>   IP forwarding disabled</div><div class="ln"><span class="c-g">✅</span>   TCP SYN cookies enabled</div><div class="ln"><span class="c-g">✅</span>   Kernel log restricted to root</div><div class="ln"><span class="c-g">✅</span>   Kernel pointers hidden</div><div class="ln"><span class="c-g">✅</span>   SUID core dumps disabled</div><div class="ln"><span class="c-g">✅</span>   Password max age is 365 days or fewer</div><div class="ln"><span class="c-g">✅</span>   /etc/passwd permissions are 644 or stricter</div><div class="ln"><span class="c-g">✅</span>   /etc/shadow permissions are 640 or stricter</div><div class="ln"><span class="c-g">✅</span>   /etc/group permissions are 644 or stricter</div><div class="ln"><span class="c-g">✅</span>   /etc/gshadow permissions are 640 or stricter</div><div class="ln"><span class="c-g">✅</span>   Mandatory access control is enforcing</div><div class="ln"></div><div class="ln"><span class="c-c">══════════════════════════════════════════════════════════════════</span></div><div class="ln"><span class="c-w">  Score: 89%  (25/28 checks passed)   Profile: strict</span></div><div class="ln"><span class="c-a">  ⚠️ 3 check(s) need attention</span></div><div class="ln"><span class="c-c">══════════════════════════════════════════════════════════════════</span></div><div class="ln"></div>
 <!-- END generated cis -->
 </div>
     </div>
@@ -555,7 +555,7 @@
 
     <figure class="shot shot-wide">
       <button type="button" data-full="images/menu-pro.png" aria-label="Enlarge: the Pro tier menu">
-        <img src="images/menu-pro.png" alt="The Pro tier menu: the same 23 free core hardening modules in one panel, and a second panel of Pro-only features including CIS auto-fix, HTML compliance reports, AI directory locking, scheduling and email notifications." loading="lazy" width="729" height="1490">
+        <img src="images/menu-pro.png" alt="The Pro tier menu: the same 23 free core hardening modules in one panel, and a second panel of Pro-only features including auto-fix of failed checks, HTML compliance reports, AI directory locking, scheduling and email notifications." loading="lazy" width="729" height="1490">
       </button>
       <figcaption><b>What the paid tiers add</b> The Pro menu keeps all 23 free modules and adds a second panel. Nothing is taken out of the free tier.</figcaption>
     </figure>
@@ -739,7 +739,7 @@
       password and no key, you will lock yourself out. Set up key-based access for a non-root sudo user
       first, and preview with <code class="inline">--dry-run</code> before applying.</p></details>
 
-    <details><summary>Is this CIS certified?</summary>
+    <details><summary>Is this certified against a benchmark?</summary>
       <p>No, and anything claiming otherwise deserves scrutiny. The built-in checks and their score are the tool's own.
       For an assessable, auditor-recognised result against an official profile, the Enterprise tier runs OpenSCAP
       against the official SCAP Security Guide content.</p></details>

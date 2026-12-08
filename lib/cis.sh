@@ -1,6 +1,9 @@
 #!/bin/bash
 # =============================================================================
-#  lib/cis.sh — CIS-aligned compliance checks and revert logic
+#  lib/cis.sh — read-only compliance checks and their score
+#
+#  The file and function names (cis.sh, run_cis_checks, CIS_SCORE) are
+#  internal and kept from earlier releases; nothing user-facing uses them.
 #
 #  run_cis_checks populates the globals that reporting consumes:
 #    CHECKS_PASSED     integer
@@ -152,7 +155,7 @@ _tmp_mount_options() {
 }
 
 run_cis_checks() {
-    [[ "${UH_QUIET_CHECKS:-false}" == true ]] || log_cis "Running CIS-aligned compliance checks (read-only)"
+    [[ "${UH_QUIET_CHECKS:-false}" == true ]] || log_cis "Running compliance checks (read-only)"
     CHECKS_PASSED=0
     CHECKS_FAILED=0
     CHECKS_UNCHECKED=0
@@ -174,9 +177,9 @@ run_cis_checks() {
         fi
     done
 
-    # /tmp mount options, CIS 1.1.2.1.2-4 (nodev, nosuid, noexec). They apply
-    # only to /tmp as its own mount; without one, the partition check above
-    # already says so, and a "not checked" line would wrongly ask for root.
+    # /tmp mount options (nodev, nosuid, noexec). They apply only to /tmp as
+    # its own mount; without one, the partition check above already says so,
+    # and a "not checked" line would wrongly ask for root.
     # On a container or Kubernetes host a missing noexec is waived: container
     # tools and installers run programs from /tmp.
     if is_linux; then
@@ -320,9 +323,9 @@ run_cis_checks() {
     fi
 
     # -- Password aging --------------------------------------------------------
-    # 365 days, as in current CIS Benchmarks. Forced short rotation (the old 90
-    # days) pushes people to weaker, predictable passwords; NIST SP 800-63B
-    # advises against periodic changes.
+    # 365 days, as current hardening guides suggest. Forced short rotation
+    # (the old 90 days) pushes people to weaker, predictable passwords; NIST
+    # SP 800-63B advises against periodic changes.
     # The modern profile waives it: NIST SP 800-63B-4 says not to force
     # periodic changes, and modern sets no expiry on purpose.
     if [[ -f /etc/login.defs && "$(active_profile)" == modern ]]; then
@@ -348,7 +351,7 @@ run_cis_checks() {
         # would pass 604 (world-readable AND world-writable) because 604 < 640.
         local mode_ok=false
         [[ "$actual" =~ ^[0-7]+$ ]] && (( (8#${actual} & ~8#${want}) == 0 )) && mode_ok=true
-        # Owner and group count too (CIS: root:root; shadow and gshadow may be
+        # Owner and group count too (root:root; shadow and gshadow may be
         # root:shadow, as on Debian and Ubuntu). Linux only: the BSDs use wheel.
         local owner="" owner_ok=true allowed="root:root"
         [[ "$file" == */shadow || "$file" == */gshadow ]] && allowed="root:root root:shadow"
@@ -376,7 +379,7 @@ run_cis_checks() {
         record_check "Mandatory access control is enforcing" "false" "Neither AppArmor nor SELinux in enforce mode"
     fi
 
-    # -- Unloadable kernel modules (CIS 1.1.1.x filesystems, 3.2.x protocols) --
+    # -- Unloadable kernel modules (uncommon filesystems and network protocols) --
     # Checks the effective modprobe configuration rather than our own file, so
     # a host that blacklists these somewhere else still passes. squashfs is
     # excluded when snapd needs it, matching what module 19 will actually do.
@@ -416,14 +419,14 @@ print_cis_score() {
 
     echo ""
     echo -e "${CYAN}══════════════════════════════════════════════════════════════════${NC}"
-    echo -e "${WHITE}  CIS Score: ${CIS_SCORE}%  (${CHECKS_PASSED}/${total} checks passed)   Profile: $(active_profile)${NC}"
+    echo -e "${WHITE}  Score: ${CIS_SCORE}%  (${CHECKS_PASSED}/${total} checks passed)   Profile: $(active_profile)${NC}"
     if [[ $CHECKS_FAILED -eq 0 && ${CHECKS_UNCHECKED:-0} -eq 0 ]]; then
         echo -e "${GREEN}  ${CHECK_MARK} All checks passed${NC}"
     elif [[ $CHECKS_FAILED -gt 0 ]]; then
         echo -e "${YELLOW}  ${WARNING} ${CHECKS_FAILED} check(s) need attention${NC}"
     fi
     if [[ ${CHECKS_UNCHECKED:-0} -gt 0 ]]; then
-        echo -e "${CYAN}  ${INFO} ${CHECKS_UNCHECKED} check(s) not checked: they need root (sudo $0 --cis-only)${NC}"
+        echo -e "${CYAN}  ${INFO} ${CHECKS_UNCHECKED} check(s) not checked: they need root (sudo $0 --check-only)${NC}"
     fi
     local waived=$(( ${#CHECK_RESULTS[@]} - total - ${CHECKS_UNCHECKED:-0} ))
     if (( waived > 0 )); then

@@ -16,7 +16,7 @@ maxage_check() {
         source "$1/lib/core.sh"; source "$1/lib/platform.sh"
         source "$1/lib/modules.sh"; source "$1/lib/cis.sh"
         UH_QUIET_CHECKS=true LOG_FILE=/dev/null
-        UH_PROFILE=cis
+        UH_PROFILE=strict
         grep() {
             # Intercept only the login.defs / PASS_MAX_DAYS query.
             if [[ "$*" == *"/etc/login.defs"* && "$*" == *"PASS_MAX_DAYS"* ]]; then

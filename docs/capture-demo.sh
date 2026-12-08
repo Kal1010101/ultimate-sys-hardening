@@ -50,8 +50,8 @@ mkdir -p "$OUT"
 
 # Feed one menu path to the tool through a pty, a line at a time with pauses,
 # so the terminal echo of each answer lands where a person typing it would see
-# it. The run opens on the profile screen, answered with the cis profile (the
-# demo records cis only; the page explains that modern differs in modules 8,
+# it. The run opens on the profile screen, answered with the strict profile (the
+# demo records strict only; the page explains that modern differs in modules 8,
 # 20 and 22). "Press Enter to return to the menu" takes any line, and an
 # invalid menu choice also ends at it. One answer sequence after the choice
 # ends on the profile screen and quits for both shapes a choice can take:
@@ -66,11 +66,11 @@ mkdir -p "$OUT"
 # The extra menus drawn on the way are identical, which build-demo.sh checks.
 # Writes after the tool has quit fail with a broken pipe; the feeder's stderr
 # is dropped for them. timeout is the backstop.
-DEMO_PROFILE_KEY=2   # the profile screen's key for cis
+DEMO_PROFILE_KEY=2   # the profile screen's key for strict
 record_choice() {
     local choice="$1" file="$2" answer
     {
-        sleep "$MENU_WAIT";   printf '%s\n' "$DEMO_PROFILE_KEY"   # profile screen: cis
+        sleep "$MENU_WAIT";   printf '%s\n' "$DEMO_PROFILE_KEY"   # profile screen: strict
         sleep "$MENU_WAIT";   printf '0\n'          # distro menu: auto-detect
         sleep "$MENU_WAIT";   printf '%s\n' "$choice"
         sleep "$CHOICE_WAIT"; printf 'yes\n'
@@ -93,7 +93,7 @@ done
 # tool itself so the caption cannot drift from what was actually run.
 {
     echo "version=$("$UH" --version | awk '{print $3}')"
-    echo "profile=cis"
+    echo "profile=strict"
     . /etc/os-release && echo "os=$PRETTY_NAME"
     echo "date=$(date -u +%Y-%m-%d)"
 } > "$OUT/meta.txt"

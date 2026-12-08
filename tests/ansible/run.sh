@@ -81,7 +81,7 @@ modes_test() {
 
         out=$(play) || bad "dry-run play failed: $out"
         grep -q "changed=0" <<<"$out" || bad "dry run reported a change"
-        grep -q "CIS score" <<<"$out" || bad "no score shown"
+        grep -q "Score [0-9]*%" <<<"$out" || bad "no score shown"
         [ "$(sha256sum /etc/ssh/sshd_config)" = "$before" ] || bad "dry run changed sshd_config"
         ok "dry run changes nothing and shows the score"
 
@@ -90,12 +90,12 @@ modes_test() {
         ok "--check runs a dry run even with uh_mode=apply"
 
         mkdir -p /tmp/reports
-        out=$(play -e uh_mode=cis -e uh_report_dir=/tmp/reports) || bad "cis play failed: $out"
+        out=$(play -e uh_mode=check -e uh_report_dir=/tmp/reports) || bad "check play failed: $out"
         python3 -c "import json; d=json.load(open(\"/tmp/reports/localhost.json\")); assert d[\"total\"] == len(d[\"checks\"])" \
             || bad "saved report is not the compliance JSON"
         [ "$(stat -c %a /tmp/reports/localhost.json)" = 600 ] \
             || bad "saved report is mode $(stat -c %a /tmp/reports/localhost.json), not 600"
-        ok "uh_mode=cis saves the results as JSON on the controller, readable by its owner only"
+        ok "uh_mode=check saves the results as JSON on the controller, readable by its owner only"
 
         out=$(play -e uh_mode=apply -e "{\"uh_settings\": {\"UH_SKIP_SETTINGS\": \"X11Forwarding\"}}") \
             || bad "apply play failed: $out"

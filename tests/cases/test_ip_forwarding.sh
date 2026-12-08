@@ -4,7 +4,7 @@
 # everywhere, which Docker hides (its daemon turns it back on) but which can
 # break Kubernetes networking at the next reboot. Now: such a host keeps both
 # forwarding settings as they are, with a log line; an interactive run asks;
-# UH_KEEP_FORWARDING=yes|no overrides; the CIS check reports the kept
+# UH_KEEP_FORWARDING=yes|no overrides; the compliance check reports the kept
 # forwarding as waived with the reason; a plain host is hardened as before;
 # revert works in both cases.
 source "${REPO_ROOT:-/repo}/tests/lib/assert.sh"
@@ -94,7 +94,7 @@ out=$(lib 'UH_FORWARDING_RUNTIMES=uh-fake-dockerd; DRY_RUN=true; AUTO_MODE=false
 grep -q 'Would leave IP forwarding as it is: uh-fake-dockerd is installed' <<<"$out" && ! grep -q 'Leave IP forwarding as it is?' <<<"$out" \
     && pass_msg "dry run says forwarding would be left, and asks nothing" || fail "dry run: $out"
 
-# --- CIS check --------------------------------------------------------------------
+# --- compliance check -----------------------------------------------------------
 cis_forwarding() {   # <live ip_forward value> <runtimes>
     lib "UH_FORWARDING_RUNTIMES='$2'; UH_QUIET_CHECKS=true
          sysctl() { if [[ \"\$*\" == *net.ipv4.ip_forward* ]]; then echo $1; else command sysctl \"\$@\"; fi; }
@@ -104,11 +104,11 @@ cis_forwarding() {   # <live ip_forward value> <runtimes>
 }
 out=$(cis_forwarding 1 uh-fake-dockerd)
 [[ "$out" == "IP forwarding disabled|waived|this host routes traffic (uh-fake-dockerd is installed); module 6 leaves forwarding on" ]] \
-    && pass_msg "CIS: forwarding on a container host is waived, with the reason" || fail "cis container: $out"
+    && pass_msg "check: forwarding on a container host is waived, with the reason" || fail "cis container: $out"
 out=$(cis_forwarding 1 uh-no-such-runtime)
-[[ "$out" == "IP forwarding disabled|false|"* ]] && pass_msg "CIS: forwarding on a plain host still fails" || fail "cis plain: $out"
+[[ "$out" == "IP forwarding disabled|false|"* ]] && pass_msg "check: forwarding on a plain host still fails" || fail "cis plain: $out"
 out=$(cis_forwarding 0 uh-fake-dockerd)
-[[ "$out" == "IP forwarding disabled|true|"* ]] && pass_msg "CIS: forwarding off on a container host passes" || fail "cis off: $out"
+[[ "$out" == "IP forwarding disabled|true|"* ]] && pass_msg "check: forwarding off on a container host passes" || fail "cis off: $out"
 
 # --- apply and revert as root -----------------------------------------------------
 if [[ $EUID -ne 0 || ! -d /etc/sysctl.d ]]; then
