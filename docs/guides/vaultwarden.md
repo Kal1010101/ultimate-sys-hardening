@@ -186,6 +186,47 @@ is only safe behind a separate auth layer you have put in front of it.
 Check it: visit `/admin`. It should ask for the token, and the token you set
 should work.
 
+**Optional: refuse `/admin` outside your own network.** If you only use the
+admin page from home or over a VPN, the proxy can turn everyone else away. The
+token still guards the page; this just stops anyone outside your network from
+reaching the login at all. Skip it if you have no VPN and need the admin page
+while you're away.
+
+Replace the two ranges below with your LAN and VPN ranges. In Caddy, add a
+matcher and a `respond` line above `reverse_proxy`:
+
+```
+vault.example.com {
+    @admin_outside {
+        path /admin /admin/*
+        not remote_ip 192.168.1.0/24 10.8.0.0/24
+    }
+    respond @admin_outside 403
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+In nginx, add a second `location` beside the one from step 2, with the same
+proxy lines:
+
+```nginx
+location /admin {
+    allow                   192.168.1.0/24;   # your LAN
+    allow                   10.8.0.0/24;      # your VPN
+    deny                    all;
+    proxy_pass              http://127.0.0.1:8080;
+    proxy_set_header        Host              $host;
+    proxy_set_header        X-Real-IP         $remote_addr;
+    proxy_set_header        X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header        X-Forwarded-Proto $scheme;
+}
+```
+
+Check it: from a phone off Wi-Fi and off the VPN, `/admin` should return 403.
+On your LAN or VPN it should still ask for the token. If it's refused
+everywhere or allowed everywhere, the proxy isn't seeing the real client
+address, which can happen when the proxy itself runs in a container.
+
 ## 5. Switch off features you do not use
 
 Each of these is on by default and is worth turning off on a personal or
