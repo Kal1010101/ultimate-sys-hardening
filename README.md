@@ -24,7 +24,7 @@
   <img src="docs/images/readme/demo.gif" width="900"
        alt="Terminal demo: a dry-run previews the changes, the apply run backs up first and raises the score from 40% to 81%, and --revert restores the original files">
   <br>
-  <sub>Preview, apply, revert. Recorded on a throwaway Debian 12 VM with v2.6.1; lines are excerpts of the real output.</sub>
+  <sub>Preview, apply, revert. Recorded on a throwaway Debian 12 VM with v2.6.1; lines are excerpts of the real output, with the score line renamed to match current releases.</sub>
 </p>
 
 ---
