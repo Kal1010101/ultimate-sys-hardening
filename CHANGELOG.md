@@ -4,7 +4,11 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [2.9.0] — 2026-12-11
+
+### Added
+- Hardening guides for Vaultwarden, Immich and Mastodon in `docs/guides/`,
+  with settings tested in a lab VM.
 
 ### Changed
 - The `cis` profile is now called `strict`, and `--cis-only` is now
@@ -20,6 +24,12 @@ and the project follows [Semantic Versioning](https://semver.org).
   reason instead of CIS recommendation numbers. Existing hosts keep their
   current files until the module runs again; nothing about the settings
   changes.
+
+### Fixed
+- Module 16 (GRUB password): the `--unrestricted` edit to
+  `/etc/grub.d/10_linux` from 2.8.3 did nothing on Alpine, because busybox
+  sed lacks the GNU range it used. It now uses awk and keeps the file
+  executable.
 
 ## [2.8.3] — 2026-12-03
 
@@ -931,7 +941,8 @@ families, macOS, and the BSDs). No telemetry, no licence check, no account — t
 only outbound request is the optional, explicitly-invoked `--check-update`. MIT
 licensed.
 
-[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.0
 [2.8.0]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.8.0
 [2.7.0]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.7.0
 [2.6.4]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.6.4
