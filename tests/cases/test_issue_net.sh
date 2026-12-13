@@ -60,10 +60,12 @@ rm -f /etc/issue.net
 mkdir -p /usr/lib
 echo "Vendor \\S" > /usr/lib/issue.net
 ln -s ../usr/lib/issue.net /etc/issue.net
-vendor=$(checksum /usr/lib/issue.net)
 
+# Not a checksum: module 1 runs a system update, and where the release
+# package has one (Fedora 42) it puts back the real vendor file over this
+# fake one. What matters is that the banner never went through the link.
 run_hardening --auto-mode >/dev/null
-assert_unchanged /usr/lib/issue.net "$vendor" "hardening left the package-owned file alone"
+assert_file_not_contains /usr/lib/issue.net 'Authorized access only' "hardening left the package-owned file alone"
 assert_file_contains /etc/issue.net 'Authorized access only' "the banner was written to /etc/issue.net"
 [[ ! -L /etc/issue.net ]] && pass_msg "/etc/issue.net is a regular file while hardened" \
                           || fail "/etc/issue.net is still a symlink after hardening"
@@ -74,6 +76,6 @@ if [[ -L /etc/issue.net && $(readlink /etc/issue.net) == ../usr/lib/issue.net ]]
 else
     fail "--revert did not restore the /etc/issue.net symlink"
 fi
-assert_unchanged /usr/lib/issue.net "$vendor" "the package-owned file is unchanged after revert"
+assert_file_not_contains /usr/lib/issue.net 'Authorized access only' "the package-owned file has no banner after revert"
 
 finish
