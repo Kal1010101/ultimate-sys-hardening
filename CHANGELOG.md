@@ -4,7 +4,7 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [2.9.2] — 2026-12-13
 
 ### Fixed
 - Module 9 (SUID) stripped `unix_chkpwd` on Arch and Fedora 42+, where it
@@ -985,7 +985,8 @@ families, macOS, and the BSDs). No telemetry, no licence check, no account — t
 only outbound request is the optional, explicitly-invoked `--check-update`. MIT
 licensed.
 
-[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.9.1...HEAD
+[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.9.2...HEAD
+[2.9.2]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.2
 [2.9.1]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.1
 [2.9.0]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.0
 [2.8.0]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.8.0
