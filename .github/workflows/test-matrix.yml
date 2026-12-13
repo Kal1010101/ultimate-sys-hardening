@@ -43,6 +43,9 @@ jobs:
           - almalinux:8
           - almalinux:9
           - fedora:40
+          # Fedora 42 merged /usr/sbin into /usr/bin, so unix_chkpwd moved
+          # there; module 9's safe list missed that path until 2.9.2.
+          - fedora:42
           - archlinux:latest
           - alpine:latest
 

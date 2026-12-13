@@ -2105,12 +2105,54 @@ UH_SUID_SAFELIST=(
     /usr/bin/gpasswd /bin/mount /bin/umount /usr/bin/mount /usr/bin/umount
     /usr/bin/fusermount /usr/bin/fusermount3
     /sbin/unix_chkpwd /usr/sbin/unix_chkpwd
-    /usr/lib/openssh/ssh-keysign
+    # Arch, and Fedora 42+ (/usr/sbin merged into /usr/bin), keep these under
+    # other paths. Without unix_chkpwd's SUID bit a screen locker running as
+    # the user can't check the password, so the session can't be unlocked.
+    /usr/bin/unix_chkpwd /usr/bin/pam_timestamp_check
+    /usr/lib/openssh/ssh-keysign /usr/lib/ssh/ssh-keysign
     /usr/lib/dbus-1.0/dbus-daemon-launch-helper
     /usr/libexec/dbus-1/dbus-daemon-launch-helper
+    /usr/lib/dbus-daemon-launch-helper
     /usr/sbin/pam_timestamp_check
     /usr/bin/pkexec /usr/lib/polkit-1/polkit-agent-helper-1
 )
+
+# Every SUID inventory a run left under UH_BACKUP_ROOT, oldest first. Only
+# root-owned files nobody else can write count, as in undo_suid_hardening().
+suid_inventories_oldest_first() {
+    find "${UH_BACKUP_ROOT:-/root}" -name 'suid_sgid_original_perms.txt' -type f \
+        -user root ! -perm /022 2>/dev/null | sort
+}
+
+# Original modes of SUID files an earlier run stripped that are still
+# stripped. Fills the associative array named by $1 with path -> mode, taken
+# from the OLDEST inventory that records the file with SUID while its mode now
+# is exactly that minus SUID. Inventories older than the v2 format are left
+# out: undo_suid_hardening() asks an admin before trusting one, and copying
+# their records into a v2 inventory would skip that question.
+#
+# Why: a second apply recorded the already-stripped modes as the "original"
+# ones, so the newest inventory could no longer restore anything and the menu
+# tag read [disable] while SUID was in fact stripped.
+suid_stripped_originals() {
+    local -n originals_ref="$1"
+    local inv line file mode current
+    while IFS= read -r inv; do
+        IFS= read -r line < "$inv" && [[ "$line" == "$UH_SUID_INVENTORY_HEADER" ]] || continue
+        while IFS= read -r line; do
+            [[ "$line" == "$UH_SUID_INVENTORY_HEADER" ]] && continue
+            file=${line% *}; mode=${line##* }
+            [[ "$mode" =~ ^[0-7]{3,4}$ && "$file" == /* && "$file" != "$line" && -f "$file" ]] || continue
+            [[ -z "${originals_ref[$file]:-}" ]] || continue
+            (( 8#$mode & 8#4000 )) || continue
+            suid_path_is_root_controlled "$file" || continue
+            current=$(stat -c %a "$file" 2>/dev/null) || continue
+            (( 8#$current == (8#$mode & ~8#4000) )) || continue
+            originals_ref["$file"]=$mode
+        done < "$inv"
+    done < <(suid_inventories_oldest_first)
+    return 0
+}
 
 apply_suid_hardening() {
     log_message "${FIRE} [9/23] SUID/SGID Hardening ${RED}(HIGH RISK)${NC}"
@@ -2125,10 +2167,15 @@ apply_suid_hardening() {
     fi
 
     create_backup_dir
+    # Read before the new inventory is written: on a second apply in the same
+    # session, it is one of the inventories being read.
+    local -A stripped_originals=()
+    suid_stripped_originals stripped_originals
     if [[ "$SKIP_BACKUP" == false ]]; then
         # One "path mode" record per line, so a name containing a newline
         # can't be recorded as one record; skip it.
         local suid_path suid_mode
+        local -A recorded_paths=()
         printf '%s\n' "$UH_SUID_INVENTORY_HEADER" > "$SUID_BACKUP_FILE"
         # -print0 rather than -printf, which BusyBox find (Alpine) lacks.
         while IFS= read -r -d '' suid_path; do
@@ -2137,13 +2184,34 @@ apply_suid_hardening() {
                 continue
             fi
             suid_mode=$(stat -c %a "$suid_path" 2>/dev/null) || continue
+            suid_mode=${stripped_originals[$suid_path]:-$suid_mode}
+            recorded_paths["$suid_path"]=1
             printf '%s %s\n' "$suid_path" "$suid_mode" >&3
         done < <(find / -xdev \( -perm -4000 -o -perm -2000 \) -type f -print0 2>/dev/null) \
             3>> "$SUID_BACKUP_FILE"
+        # A stripped file with no SGID bit either (chage, 4755 -> 755) is no
+        # longer found above, so its original mode is carried over here.
+        for suid_path in "${!stripped_originals[@]}"; do
+            [[ -n "${recorded_paths[$suid_path]:-}" ]] && continue
+            printf '%s %s\n' "$suid_path" "${stripped_originals[$suid_path]}" >> "$SUID_BACKUP_FILE"
+        done
+        (( ${#stripped_originals[@]} == 0 )) || \
+            log_info "Kept the original mode of ${#stripped_originals[@]} file(s) an earlier run stripped, so a revert can still restore them"
         log_info "SUID inventory recorded: $SUID_BACKUP_FILE"
     fi
 
     local -a safe=("${UH_SUID_SAFELIST[@]}")
+
+    # Before 2.9.2 the safe list missed the Arch and Fedora 42+ paths, so
+    # module 9 stripped unix_chkpwd there and the lock screen stopped taking
+    # the password. Give the bit back to safe-listed files it took it from.
+    local safe_path
+    for safe_path in "${safe[@]}"; do
+        [[ -n "${stripped_originals[$safe_path]:-}" ]] || continue
+        chmod u+s "$safe_path" 2>/dev/null \
+            && log_info "  restored SUID on $safe_path: it is on the safe list, an earlier version stripped it" \
+            || log_warning "  could not restore SUID on $safe_path (restore: --revert-suid)"
+    done
 
     local removed=0
     # NUL-separated so each name is one whole path.

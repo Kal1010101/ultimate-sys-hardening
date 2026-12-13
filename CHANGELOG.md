@@ -4,6 +4,24 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- Module 9 (SUID) stripped `unix_chkpwd` on Arch and Fedora 42+, where it
+  lives in `/usr/bin`, so a lock screen could no longer accept the user's
+  password. The safe list now has the `/usr/bin` paths of `unix_chkpwd` and
+  `pam_timestamp_check`, and Arch's paths of `dbus-daemon-launch-helper` and
+  `ssh-keysign`. Applying module 9 gives the SUID bit back to a safe-listed
+  file that an earlier version stripped.
+- Applying module 9 a second time recorded the already-stripped modes as the
+  originals, so the menu tag read `[disable]` and a revert restored nothing.
+  The new inventory now keeps the original mode from the earlier one, and
+  `--revert-suid` also looks in older inventories for files the newest one
+  recorded as stripped.
+
+### Changed
+- CI tests Fedora 42 as well as Fedora 40.
+
 ## [2.9.1] — 2026-12-12
 
 ### Added

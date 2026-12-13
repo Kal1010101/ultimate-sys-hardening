@@ -613,9 +613,11 @@ print_cis_report() {
 undo_suid_hardening() {
     log_message "${UNDO} Restoring SUID/SGID permissions"
 
-    local inv="$SUID_BACKUP_FILE"
+    local inv="$SUID_BACKUP_FILE" inv_is_newest=false
+    [[ -f "$inv" && "$inv" == "$(suid_inventories_oldest_first | tail -1)" ]] && inv_is_newest=true
     if [[ ! -f "$inv" ]]; then
-        inv=$(find /root -name 'suid_sgid_original_perms.txt' -type f -user root ! -perm /022 2>/dev/null | sort | tail -1)
+        inv_is_newest=true
+        inv=$(suid_inventories_oldest_first | tail -1)
         [[ -n "$inv" ]] || { log_error "No SUID inventory found — cannot revert"; return 1; }
         log_info "Using inventory: $inv"
         log_info "  └─ written by: $(describe_backup "$(dirname "$inv")")"
@@ -643,6 +645,21 @@ undo_suid_hardening() {
             log_warning "  $file is mode $current, not $mode minus SUID — left as is"; continue; }
         to_restore+=("$file")
     done < "$inv"
+
+    # An apply before 2.9.2 could record files an earlier run had already
+    # stripped as if stripped were their original mode, so the newest
+    # inventory alone may restore nothing. Older inventories still hold the
+    # real modes. An older restore point chosen by the admin is used as it is.
+    if [[ "$inv_is_newest" == true ]]; then
+        local -A stripped_originals=() queued=()
+        suid_stripped_originals stripped_originals
+        for file in "${to_restore[@]}"; do queued["$file"]=1; done
+        for file in "${!stripped_originals[@]}"; do
+            [[ -n "${queued[$file]:-}" ]] && continue
+            log_info "  from an older inventory: $file (was ${stripped_originals[$file]})"
+            to_restore+=("$file")
+        done
+    fi
 
     # Inventories from before the v2 format can't be fully checked line by
     # line, so an admin confirms the list first.

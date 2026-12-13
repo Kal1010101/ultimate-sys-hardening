@@ -13,7 +13,22 @@ mkdir -p /usr/bin
 cp /bin/true /usr/bin/fusermount 2>/dev/null || true
 chmod 4755 /usr/bin/fusermount 2>/dev/null || true
 
+# Helpers the desktop needs, at each distro's own path (Arch and Fedora 42+
+# keep unix_chkpwd in /usr/bin): note which ones have SUID before the run.
+desktop_helpers=(/usr/bin/unix_chkpwd /usr/sbin/unix_chkpwd /sbin/unix_chkpwd
+    /usr/lib/dbus-daemon-launch-helper /usr/lib/dbus-1.0/dbus-daemon-launch-helper
+    /usr/libexec/dbus-1/dbus-daemon-launch-helper)
+suid_before=()
+for h in "${desktop_helpers[@]}"; do
+    [[ -f "$h" && ! -L "$h" && -u "$h" ]] && suid_before+=("$h")
+done
+
 run_hardening --auto-mode >/dev/null
+
+for h in "${suid_before[@]}"; do
+    [[ -u "$h" ]] && pass_msg "$h kept SUID" \
+                  || fail "$h lost SUID — the lock screen can no longer check passwords"
+done
 
 # Decoy lost its SUID
 if [[ -u /usr/local/bin/uh-decoy ]]; then
