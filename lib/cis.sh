@@ -769,6 +769,8 @@ undo_boot_secure() {
 # inventory is missing.
 undo_disabled_services() {
     log_message "${UNDO} Re-enabling services this tool disabled"
+    # The next run of module 12 asks again about printing and Bluetooth.
+    [[ "$DRY_RUN" == true ]] || rm -f "$BACKUP_GENESIS_DIR/$UH_SERVICES_KEPT_NAME" 2>/dev/null || true
 
     local inv; inv=$(find /root -name 'disabled_services.txt' -type f 2>/dev/null | sort | tail -1)
     if [[ -z "$inv" ]]; then
@@ -1004,6 +1006,9 @@ full_system_revert() {
     is_service_active auditd && restart_service auditd || true
 
     [[ -f "$SUID_BACKUP_FILE" ]] && undo_suid_hardening
+    # Module 11's daily scan timer (hosts whose rkhunter package ships no
+    # schedule): a unit file of ours, outside the file backup.
+    remove_rkhunter_timer || true
     # Module 22's group workspaces (UH_SHARED_DIRS) are directory modes and
     # ACLs, outside the file backup.
     undo_shared_dirs

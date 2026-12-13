@@ -130,8 +130,12 @@ MOD_PROFILE_KEYS=(password umask)
 module_applicable() {
     local key="$1"
     case "$key" in
-        kernel|apparmor|boot|protocols|basesys)
+        kernel|boot|protocols|basesys)
             is_linux && return 0 || return 1 ;;
+        apparmor)
+            # apply_apparmor() skips when neither framework's tools exist
+            # (stock Arch/Omarchy: no AppArmor in the kernel's LSM list).
+            is_linux && { command -v aa-status >/dev/null 2>&1 || command -v sestatus >/dev/null 2>&1; } ;;
         grubpw)
             is_linux && command -v grub-mkpasswd-pbkdf2 >/dev/null 2>&1 ;;
         docker)
@@ -160,6 +164,8 @@ module_applicable() {
 disabled_services_state() {
     local svc
     for svc in "${UH_UNNEEDED_SERVICES[@]}"; do
+        # Printing or Bluetooth the user chose to keep is not left to do.
+        service_is_kept "$svc" && continue
         if is_service_active "$svc"; then
             echo off
             return 0
@@ -186,6 +192,32 @@ suid_scan_state() {
         fi
     done < <(find / -xdev -perm -4000 -type f -print0 2>/dev/null)
     echo on
+}
+
+# Module 9, cheap form: on when the SUID inventory the module wrote lists a
+# file that had SUID and is now exactly that mode minus SUID — the files
+# undo_suid_hardening() would give it back to, found the same way. The tag
+# used to be a fixed [disable] without UH_SUID_SCAN=1, so applying the module
+# never showed, and selecting it again re-applied instead of reverting.
+# A SUID binary installed after the module ran is not seen here; the full
+# scan above is.
+suid_inventory_state() {
+    local inv="${SUID_BACKUP_FILE:-}" line file mode current
+    if [[ ! -f "$inv" ]]; then
+        inv=$(find /root -name 'suid_sgid_original_perms.txt' -type f -user root ! -perm /022 2>/dev/null | sort | tail -1)
+    fi
+    [[ -n "$inv" && -f "$inv" ]] || { echo off; return 0; }
+    while IFS= read -r line; do
+        file=${line% *}; mode=${line##* }
+        [[ "$mode" =~ ^[0-7]{3,4}$ && "$file" == /* && -f "$file" ]] || continue
+        (( 8#$mode & 8#4000 )) || continue
+        current=$(stat -c %a "$file" 2>/dev/null) || continue
+        if (( 8#$current == (8#$mode & ~8#4000) )); then
+            echo on
+            return 0
+        fi
+    done < "$inv"
+    echo off
 }
 
 # Module 1: anything pending against the CURRENT package index.
@@ -224,19 +256,23 @@ module_probe_state() {
             # read-only and see whether any non-safe-list SUID binary is left.
             # But that is a full `find / -xdev`, measured at ~12s on a modest
             # root filesystem, and the module table redraws on every return to
-            # the menu. Off by default for that reason alone; set UH_SUID_SCAN=1
-            # to pay the cost and get a real answer.
+            # the menu. So by default the tag comes from the module's own SUID
+            # inventory instead (see suid_inventory_state); set UH_SUID_SCAN=1
+            # to pay the cost and get the exact answer.
             if [[ "${UH_SUID_SCAN:-0}" == "1" ]]; then
                 suid_scan_state
             else
-                echo off
+                suid_inventory_state
             fi ;;
         aide)
             command -v aide >/dev/null 2>&1 \
                 && { [[ -s /var/lib/aide/aide.db.gz ]] || [[ -s /var/lib/aide/aide.db ]]; } \
                 && echo on || echo off ;;
         rkhunter)
-            command -v rkhunter >/dev/null 2>&1 && [[ -f /etc/cron.daily/rkhunter ]] \
+            # The package's own daily job, or the timer the module adds where
+            # the package ships none (Arch).
+            command -v rkhunter >/dev/null 2>&1 \
+                && { rkhunter_package_schedule_exists || rkhunter_timer_installed; } \
                 && echo on || echo off ;;
         services)
             # Exactly the module's own condition, read-only: it stops any of
@@ -288,12 +324,16 @@ module_probe_state() {
             [[ -f /etc/modprobe.d/disable-unused-protocols.conf ]] && echo on || echo off ;;
         compiler)
             # On if every compiler present is already root-only (mode 700).
+            # stat -L: cc and c++ are symlinks (Arch, Fedora; gcc itself on
+            # Debian), and a symlink's own mode is always 777. The module
+            # chmods the binary the link points at, so read that, or the tag
+            # stays [disable] after a successful run.
             local any=0 loose=0 p
             for c in gcc g++ clang clang++ cc c++; do
                 p=$(command -v "$c" 2>/dev/null) || continue
                 [[ -n "$p" ]] || continue
                 any=1
-                [[ "$(stat -c '%a' "$p" 2>/dev/null)" == "700" ]] || loose=1
+                [[ "$(stat -L -c '%a' "$p" 2>/dev/null)" == "700" ]] || loose=1
             done
             { [[ "$any" == 1 ]] && [[ "$loose" == 0 ]]; } && echo on || echo off ;;
         syslog)
@@ -823,11 +863,22 @@ revert_module() {
             fi
             return 0
             ;;
-        updates|rkhunter|etckeeper)
+        rkhunter)
+            # Only the timer is ours to remove. Where the package ships its
+            # own cron job (Debian, Fedora) that is what the tag reflects.
+            if ! rkhunter_timer_installed; then
+                log_warning "${label}: no automated per-module revert — its on/off tag reflects the package being installed and its own shipped /etc/cron.daily/rkhunter (confirmed via dpkg -L on a real guest), not anything this module records — there's no revert action that would flip it back without uninstalling the package"
+                return 0
+            fi
+            confirm "Revert ${label} — remove the daily scan timer this tool added? (rkhunter itself stays installed)" || { log_info "Revert cancelled"; return 0; }
+            remove_rkhunter_timer
+            log_success "${label} reverted — daily scan timer removed"
+            return 0
+            ;;
+        updates|etckeeper)
             local why=""
             case "$key" in
                 updates)   why="installed packages aren't meaningfully revertible — there's nothing to restore them to" ;;
-                rkhunter)  why="its on/off tag reflects the package being installed and its own shipped /etc/cron.daily/rkhunter (confirmed via dpkg -L on a real guest), not anything this module records — there's no revert action that would flip it back without uninstalling the package" ;;
                 etckeeper) why="deleting /etc/.git would destroy real accumulated commit history (23 real commits on a lab guest that had only run this tool a handful of times) and its own package-shipped apt hook (/etc/apt/apt.conf.d/05etckeeper, confirmed via dpkg -L) silently re-initialises it on the next apt operation anyway — not a real, stable revert" ;;
             esac
             log_warning "${label}: no automated per-module revert — ${why}"

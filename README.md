@@ -161,7 +161,7 @@ from the same compliance checks `--check-only` runs:
 | 9 | SUID/SGID | **High** | Strips SUID outside a safe list, inventory recorded |
 | 10 | AIDE | Safe | File integrity baseline + daily cron check |
 | 11 | rkhunter | Safe | Rootkit scanner with daily scan |
-| 12 | Disable services | Safe | 20 unnecessary services |
+| 12 | Disable services | Safe | 20 unnecessary services; asks before turning off printing or Bluetooth (`UH_KEEP_PRINTING`, `UH_KEEP_BLUETOOTH`) |
 | 13 | AppArmor / SELinux | Medium | Enforce mode (AppArmor profiles in complain mode, recorded for revert) |
 | 14 | etckeeper | Safe | Git version control for `/etc` |
 | 15 | Boot security | Safe | GRUB permissions, USB storage blacklist (`UH_USB_STORAGE_BLACKLIST=false` skips it) |

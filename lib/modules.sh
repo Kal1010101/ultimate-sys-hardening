@@ -2660,8 +2660,82 @@ apply_rkhunter() {
         set_config "REPORT_EMAIL"   '"root"' /etc/default/rkhunter "="
     fi
 
-    log_success "rkhunter installed, baseline set, daily scan enabled"
+    if rkhunter_package_schedule_exists; then
+        log_success "rkhunter installed, baseline set, daily scan enabled"
+    elif _has_systemd && install_rkhunter_timer; then
+        log_success "rkhunter installed, baseline set, daily scan enabled (${UH_RKHUNTER_UNIT}.timer — the package ships no schedule here)"
+    else
+        log_warning "rkhunter installed and baseline set, but no daily scan is scheduled — the package ships no cron job here and no systemd timer could be added. Schedule 'rkhunter --check --cronjob' yourself"
+    fi
     count_fix
+}
+
+# Arch's rkhunter ships no cron job (and Arch has no cron by default), so the
+# module said "daily scan enabled" with nothing scheduled, and the menu tag,
+# which looks for a schedule, stayed [disable]. Where the package brings no
+# schedule, the module adds a systemd timer under a name of its own, which
+# is what revert removes.
+UH_RKHUNTER_UNIT=ultimate-hardening-rkhunter
+_rkhunter_unit_dir() { echo "${UH_RKHUNTER_UNIT_DIR:-/etc/systemd/system}"; }   # test hook
+
+rkhunter_package_schedule_exists() {
+    [[ -f /etc/cron.daily/rkhunter || -f /etc/cron.d/rkhunter ]]
+}
+
+rkhunter_timer_installed() {
+    [[ -f "$(_rkhunter_unit_dir)/${UH_RKHUNTER_UNIT}.timer" ]]
+}
+
+install_rkhunter_timer() {
+    local dir bin
+    dir=$(_rkhunter_unit_dir)
+    bin=$(command -v rkhunter 2>/dev/null) || return 1
+    [[ -d "$dir" ]] || return 1
+    cat > "$dir/${UH_RKHUNTER_UNIT}.service" << EOF
+[Unit]
+Description=rkhunter scan (ultimate-hardening module 11)
+
+[Service]
+Type=oneshot
+ExecStart=${bin} --check --cronjob --report-warnings-only
+EOF
+    cat > "$dir/${UH_RKHUNTER_UNIT}.timer" << 'EOF'
+[Unit]
+Description=Daily rkhunter scan (ultimate-hardening module 11)
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+    systemctl daemon-reload >>"$LOG_FILE" 2>&1 || true
+    if ! systemctl enable --now "${UH_RKHUNTER_UNIT}.timer" >>"$LOG_FILE" 2>&1; then
+        # Leave nothing half-installed: the tag would read [enable ] for a
+        # timer that never runs.
+        rm -f "$dir/${UH_RKHUNTER_UNIT}.service" "$dir/${UH_RKHUNTER_UNIT}.timer"
+        systemctl daemon-reload >>"$LOG_FILE" 2>&1 || true
+        return 1
+    fi
+    return 0
+}
+
+# Revert of the timer above, for module 11's own revert and the full revert.
+# Returns 1 when there is no timer of ours.
+remove_rkhunter_timer() {
+    local dir; dir=$(_rkhunter_unit_dir)
+    [[ -f "$dir/${UH_RKHUNTER_UNIT}.timer" || -f "$dir/${UH_RKHUNTER_UNIT}.service" ]] || return 1
+    if _has_systemd; then
+        systemctl disable --now "${UH_RKHUNTER_UNIT}.timer" >>"$LOG_FILE" 2>&1 || true
+    fi
+    rm -f "$dir/${UH_RKHUNTER_UNIT}.timer" "$dir/${UH_RKHUNTER_UNIT}.service"
+    if _has_systemd; then
+        systemctl daemon-reload >>"$LOG_FILE" 2>&1 || true
+    fi
+    log_info "  removed: ${UH_RKHUNTER_UNIT}.timer"
+    return 0
 }
 
 # --- 12. Disable unnecessary services ----------------------------------------
@@ -2674,12 +2748,93 @@ UH_UNNEEDED_SERVICES=(
     talk ntalk finger lpd snmpd vsftpd
 )
 
+# The .socket and .path units that start $1 on demand, one per line. CUPS and
+# Avahi are socket-activated on Arch (Omarchy) and Fedora: stopping only the
+# service left cups.socket and avahi-daemon.socket listening, the service came
+# straight back, and the menu still showed module 12 as [disable] after it ran.
+service_triggers() {
+    _has_systemd || return 0
+    local unit
+    for unit in $(systemctl show -p TriggeredBy --value "$1" 2>/dev/null); do
+        case "$unit" in *.socket|*.path) echo "$unit" ;; esac
+    done
+    return 0
+}
+
+# Desktop users need these: module 12 asks before turning them off, or
+# UH_KEEP_PRINTING / UH_KEEP_BLUETOOTH (true|false) answer without a prompt.
+# Auto-mode with neither set turns them off, as before.
+UH_PRINTING_SERVICES=(cups cups-browsed)
+UH_BLUETOOTH_SERVICES=(bluetooth)
+# The services kept on by the last run, one per line, so the menu tag does not
+# read [disable] for a service the user chose to keep. Cleared on revert.
+UH_SERVICES_KEPT_NAME=services_kept.txt
+_services_kept_file() { echo "$BACKUP_GENESIS_DIR/$UH_SERVICES_KEPT_NAME"; }
+
+# Replace the record with this run's kept services ($@); none removes it.
+_record_kept_services() {
+    local file; file=$(_services_kept_file)
+    if (( $# == 0 )); then
+        rm -f "$file" 2>/dev/null || true
+        return 0
+    fi
+    ( umask 077; mkdir -p "$BACKUP_GENESIS_DIR" && printf '%s\n' "$@" > "$file" ) 2>/dev/null \
+        || log_warning "Could not record the services kept on — the menu may show module 12 as [disable]"
+    return 0
+}
+
+# The UH_KEEP_* variable that governs $1, or nothing.
+_service_keep_setting_name() {
+    case " ${UH_PRINTING_SERVICES[*]} " in *" $1 "*) echo UH_KEEP_PRINTING; return 0 ;; esac
+    case " ${UH_BLUETOOTH_SERVICES[*]} " in *" $1 "*) echo UH_KEEP_BLUETOOTH; return 0 ;; esac
+    return 0
+}
+
+# Is $1 one module 12 leaves running? The setting wins over the record, so
+# UH_KEEP_PRINTING=false makes the tag ask for cups to be turned off again.
+service_is_kept() {
+    local name; name=$(_service_keep_setting_name "$1")
+    [[ -n "$name" ]] || return 1
+    case "${!name:-}" in
+        true)  return 0 ;;
+        false) return 1 ;;
+    esac
+    grep -qxF "$1" "$(_services_kept_file)" 2>/dev/null
+}
+
+# $1 = UH_KEEP_* name, $2 = what to ask, $3... = the group's services.
+# Returns 0 to keep the group running on this run.
+_keep_service_group() {
+    local name="$1" question="$2"; shift 2
+    local value="${!name:-}" svc running=false
+    case "$value" in
+        true)  return 0 ;;
+        false) return 1 ;;
+        "")    ;;
+        *)     log_warning "$name='$value' is not true/false — turning the service off as usual"; return 1 ;;
+    esac
+    [[ "${AUTO_MODE:-false}" == true ]] && return 1
+    # Nothing running in the group: the module would not touch it, so no question.
+    for svc in "$@"; do is_service_active "$svc" && running=true; done
+    [[ "$running" == true ]] || return 1
+    confirm "$question" Y
+}
+
 apply_disable_services() {
     log_message "${GEAR} [12/23] Disable Unnecessary Services"
     if [[ "$DRY_RUN" == true ]]; then
         log_dry "Would disable up to ${#UH_UNNEEDED_SERVICES[@]} unnecessary network services"
+        [[ "${UH_KEEP_PRINTING:-}" == true ]] && log_dry "Would leave printing on (UH_KEEP_PRINTING=true)"
+        [[ "${UH_KEEP_BLUETOOTH:-}" == true ]] && log_dry "Would leave Bluetooth on (UH_KEEP_BLUETOOTH=true)"
         return 0
     fi
+
+    local -a kept=()
+    _keep_service_group UH_KEEP_PRINTING "Keep printing working? (CUPS and its socket stay on; n turns them off)" \
+        "${UH_PRINTING_SERVICES[@]}" && kept+=("${UH_PRINTING_SERVICES[@]}")
+    _keep_service_group UH_KEEP_BLUETOOTH "Keep Bluetooth working? (n turns it off)" \
+        "${UH_BLUETOOTH_SERVICES[@]}" && kept+=("${UH_BLUETOOTH_SERVICES[@]}")
+    _record_kept_services "${kept[@]}"
 
     local -a services=("${UH_UNNEEDED_SERVICES[@]}")
 
@@ -2691,9 +2846,21 @@ apply_disable_services() {
     # a record of the change, not a guess at it.
     create_backup_dir
     local inventory="$BACKUP_DIR/disabled_services.txt"
-    local disabled=0
+    local disabled=0 trigger
     for svc in "${services[@]}"; do
+        if [[ " ${kept[*]} " == *" $svc "* ]]; then
+            is_service_active "$svc" && log_info "  kept on: $svc"
+            continue
+        fi
         if is_service_active "$svc"; then
+            # Triggers first, or the stop races a reactivation. Recorded in
+            # the same inventory, so the revert enables them again.
+            for trigger in $(service_triggers "$svc"); do
+                is_service_active "$trigger" || is_service_enabled "$trigger" || continue
+                stop_service "$trigger"
+                log_info "  disabled: $trigger"
+                [[ "$SKIP_BACKUP" == false ]] && printf '%s\n' "$trigger" >> "$inventory"
+            done
             stop_service "$svc"
             log_info "  disabled: $svc"
             [[ "$SKIP_BACKUP" == false ]] && printf '%s\n' "$svc" >> "$inventory"

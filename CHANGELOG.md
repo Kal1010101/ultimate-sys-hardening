@@ -4,6 +4,32 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- Module 12 asks before turning off printing (CUPS and its socket) or
+  Bluetooth, when they are running. `UH_KEEP_PRINTING` and
+  `UH_KEEP_BLUETOOTH` (`true`/`false`) answer without a prompt. In
+  `--auto-mode` with neither set, both are turned off as before. A service
+  kept on does not hold the menu tag at `[disable]`, and reverting module 12
+  makes the next run ask again.
+
+### Fixed
+- Menu tags on Arch: modules 9, 11, 12 and 20 could run and still show
+  `[disable]`, so selecting them again applied instead of reverting.
+  - Module 20 (compiler): the check read the `cc` symlink's mode, not the
+    compiler's.
+  - Module 9 (SUID): without `UH_SUID_SCAN=1` the tag was always `[disable]`.
+    It now comes from the module's own SUID inventory.
+  - Module 11 (rkhunter): Arch's package schedules no scan, so "daily scan
+    enabled" was not true. Where the package ships no schedule, the module now
+    adds a daily systemd timer, and reverting module 11 removes it.
+  - Module 12 (services): socket-activated services such as CUPS and Avahi
+    restarted after being stopped. Their `.socket` and `.path` units are now
+    stopped and disabled too, and reverting module 12 turns them back on.
+- Module 13 (AppArmor / SELinux) shows `[  N/A  ]` on hosts with neither
+  framework's tools, where it can do nothing.
+
 ## [2.9.0] — 2026-12-11
 
 ### Added
