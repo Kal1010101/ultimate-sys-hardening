@@ -194,15 +194,22 @@ suid_scan_state() {
     echo on
 }
 
-# Module 9, cheap form: on when the SUID inventory the module wrote lists a
-# file that had SUID and is now exactly that mode minus SUID — the files
-# undo_suid_hardening() would give it back to, found the same way. The tag
-# used to be a fixed [disable] without UH_SUID_SCAN=1, so applying the module
-# never showed, and selecting it again re-applied instead of reverting.
+# Module 9, cheap form: on when the SUID inventory the module wrote records at
+# least one SUID file, and no recorded file outside the safe list has SUID
+# now. The tag used to be a fixed [disable] without UH_SUID_SCAN=1, so
+# applying the module never showed, and selecting it again re-applied instead
+# of reverting.
+#
+# Why not "some recorded file lost SUID": on a host where only safe-listed
+# SUID files are left, the module strips nothing, so no record shows a strip
+# and the tag read [disable] on a hardened host (Omarchy, v2.9.2, after
+# v2.9.1 had stripped chage/chfn/chsh with no inventory of their originals).
+#
 # A SUID binary installed after the module ran is not seen here; the full
 # scan above is.
 suid_inventory_state() {
-    local inv="${SUID_BACKUP_FILE:-}" line file mode current
+    local inv="${SUID_BACKUP_FILE:-}" line file mode current s
+    local suid_records=0
     if [[ ! -f "$inv" ]]; then
         inv=$(find /root -name 'suid_sgid_original_perms.txt' -type f -user root ! -perm /022 2>/dev/null | sort | tail -1)
     fi
@@ -211,13 +218,17 @@ suid_inventory_state() {
         file=${line% *}; mode=${line##* }
         [[ "$mode" =~ ^[0-7]{3,4}$ && "$file" == /* && -f "$file" ]] || continue
         (( 8#$mode & 8#4000 )) || continue
+        (( suid_records += 1 ))
+        for s in "${UH_SUID_SAFELIST[@]}"; do
+            [[ "$file" == "$s" ]] && continue 2
+        done
         current=$(stat -c %a "$file" 2>/dev/null) || continue
-        if (( 8#$current == (8#$mode & ~8#4000) )); then
-            echo on
+        if (( 8#$current & 8#4000 )); then
+            echo off
             return 0
         fi
     done < "$inv"
-    echo off
+    (( suid_records > 0 )) && echo on || echo off
 }
 
 # Module 1: anything pending against the CURRENT package index.

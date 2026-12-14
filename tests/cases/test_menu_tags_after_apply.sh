@@ -54,6 +54,23 @@ printf '%s\n' "# uh-suid-inventory v2" > "$inv"
 out=$(run "SUID_BACKUP_FILE='$inv'; module_probe_state suid")
 [[ "$out" == off ]] && pass_msg "suid: an inventory with nothing stripped reads off" \
     || fail "suid: expected off for an empty inventory, got '$out'"
+# Omarchy, v2.9.2: only safe-listed SUID files were left, so the module
+# stripped nothing, and the files v2.9.1 stripped were in no inventory. The
+# host was hardened but the tag read off.
+touch "$W/safe"
+if chmod 4755 "$W/safe" "$W/stripped" 2>/dev/null && [[ "$(stat -c %a "$W/safe")" == 4755 ]]; then
+    printf '%s\n%s 4755\n' "# uh-suid-inventory v2" "$W/safe" > "$inv"
+    out=$(run "UH_SUID_SAFELIST=('$W/safe'); SUID_BACKUP_FILE='$inv'; module_probe_state suid")
+    [[ "$out" == on ]] && pass_msg "suid: an inventory with only safe-listed SUID files reads on" \
+        || fail "suid: expected on when nothing outside the safe list had SUID, got '$out'"
+    chmod 755 "$W/safe"   # a safe-listed file an older safe list stripped
+    printf '%s\n%s 4755\n%s 4755\n' "# uh-suid-inventory v2" "$W/safe" "$W/stripped" > "$inv"
+    out=$(run "UH_SUID_SAFELIST=('$W/safe'); SUID_BACKUP_FILE='$inv'; module_probe_state suid")
+    [[ "$out" == off ]] && pass_msg "suid: a recorded file outside the safe list that still has SUID reads off" \
+        || fail "suid: expected off while a non-safe-listed file keeps SUID, got '$out'"
+else
+    skip "suid: this filesystem will not set SUID on a scratch file"
+fi
 
 # --- 11: a timer where the package ships no schedule -------------------------
 stubs_rk="
