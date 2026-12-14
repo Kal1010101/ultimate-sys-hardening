@@ -4,6 +4,16 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
+## [2.9.3] — 2026-12-14
+
+### Fixed
+- The module 9 (SUID) menu tag stayed `[disable]` on a host where only
+  safe-listed SUID binaries were left, so the module stripped nothing and
+  selecting it again applied instead of reverting. This happened after an
+  earlier version had stripped files such as `chage` with no record of their
+  original modes. The tag now reads `[enable ]` when the module's inventory
+  shows no file outside the safe list still has SUID.
+
 ## [2.9.2] — 2026-12-13
 
 ### Fixed
@@ -985,7 +995,8 @@ families, macOS, and the BSDs). No telemetry, no licence check, no account — t
 only outbound request is the optional, explicitly-invoked `--check-update`. MIT
 licensed.
 
-[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.9.2...HEAD
+[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.9.3...HEAD
+[2.9.3]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.3
 [2.9.2]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.2
 [2.9.1]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.1
 [2.9.0]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.0
