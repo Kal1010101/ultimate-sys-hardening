@@ -10,6 +10,9 @@ and the project follows [Semantic Versioning](https://semver.org).
 - The site's quick start shows the checksum-checked `.deb` install, as the
   README does, and has a "Download a package" button that opens the latest
   release. Its terminal is as wide as the page's content.
+- Omarchy is detected as Arch by its own ID (`ID=omarchy`). It was already
+  detected through `ID_LIKE=arch`, but a release without that line would
+  have fallen back to Debian.
 
 ## [2.9.3] — 2026-12-14
 

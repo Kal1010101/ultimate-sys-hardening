@@ -33,7 +33,8 @@ detect_platform() {
 
     OS_FAMILY="linux"
 
-    if [[ ! -f /etc/os-release ]]; then
+    local os_release="${UH_OS_RELEASE:-/etc/os-release}"   # UH_OS_RELEASE: test hook
+    if [[ ! -f "$os_release" ]]; then
         echo "debian"; return
     fi
 
@@ -42,15 +43,17 @@ detect_platform() {
     # /etc/os-release — grep exits 1 on no match, which pipefail propagates
     # even though cut/tr/head downstream exit 0; `|| true` prevents that from
     # killing the script under set -e.
-    id=$(grep -E '^ID=' /etc/os-release | cut -d= -f2 | tr -d '"' | head -1 || true)
-    id_like=$(grep -E '^ID_LIKE=' /etc/os-release | cut -d= -f2 | tr -d '"' | head -1 || true)
+    id=$(grep -E '^ID=' "$os_release" | cut -d= -f2 | tr -d '"' | head -1 || true)
+    id_like=$(grep -E '^ID_LIKE=' "$os_release" | cut -d= -f2 | tr -d '"' | head -1 || true)
 
     case "$id" in
         ubuntu|debian|linuxmint|pop|kali|raspbian|elementary|zorin|devuan)
             echo "debian" ;;
         rhel|centos|fedora|rocky|almalinux|amzn|ol|scientific|navylinux)
             echo "rhel" ;;
-        arch|manjaro|endeavouros|garuda|artix|cachyos)
+        # Omarchy also sets ID_LIKE=arch; listing it keeps it off the debian
+        # fallback if a release drops that line.
+        arch|manjaro|endeavouros|garuda|artix|cachyos|omarchy)
             echo "arch" ;;
         opensuse*|sles|suse)
             echo "suse" ;;
