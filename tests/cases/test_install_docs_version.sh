@@ -22,6 +22,11 @@ pkg_versions=$(grep -oE '^V=[0-9][0-9.]*$' "$REPO/README.md" | sort -u)
 [[ "$pkg_versions" == "V=$ver" ]] && pass_msg "the README's package install fetches v$ver" \
     || fail "the README's package install has '${pkg_versions:-no V= line}', not V=$ver"
 
+# So does the site's, inside a terminal span.
+site_pkg_versions=$(grep -oE '>V=[0-9][0-9.]*<' "$REPO/docs/index.html" | tr -d '<>' | sort -u)
+[[ "$site_pkg_versions" == "V=$ver" ]] && pass_msg "the site's package install fetches v$ver" \
+    || fail "the site's package install has '${site_pkg_versions:-no V= line}', not V=$ver"
+
 # The Ansible role installs the release it shipped with.
 role_version=$(sed -n 's/^uh_version: "\([^"]*\)"$/\1/p' "$REPO/ansible/roles/ultimate_hardening/defaults/main.yml" 2>/dev/null)
 [[ "$role_version" == "$ver" ]] && pass_msg "the Ansible role installs v$ver" \

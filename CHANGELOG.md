@@ -4,6 +4,13 @@ All notable changes to Ultimate Hardening (free tier) are documented here.
 The format is loosely based on [Keep a Changelog](https://keepachangelog.com),
 and the project follows [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- The site's quick start shows the checksum-checked `.deb` install, as the
+  README does, and has a "Download a package" button that opens the latest
+  release. Its terminal is as wide as the page's content.
+
 ## [2.9.3] — 2026-12-14
 
 ### Fixed

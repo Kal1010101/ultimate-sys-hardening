@@ -786,7 +786,7 @@
     <p class="lede" style="margin:0 auto 26px">
       Clone it, preview every change it would make, and decide from there. It costs you one command.
     </p>
-    <div class="term" style="text-align:left;max-width:720px;margin:0 auto 26px">
+    <div class="term" style="text-align:left;max-width:1080px;margin:0 auto 26px">
       <div class="term-bar">
         <span class="dot" style="background:#f85149"></span>
         <span class="dot" style="background:#d29922"></span>
@@ -799,10 +799,20 @@
 
 <span class="c-c"># or try it in a throwaway container, with nothing on your machine touched:</span>
 <span class="c-f">$</span> <span class="c-w">docker run --rm -it ubuntu:24.04 bash -c "apt-get update -qq &amp;&amp; apt-get install -y -qq git ca-certificates openssh-server &gt;/dev/null &amp;&amp; git clone --branch v2.9.3 https://github.com/Kal1010101/ultimate-sys-hardening.git &amp;&amp; cd ultimate-sys-hardening &amp;&amp; ./src/free/ultimate_hardening.sh --dry-run"</span>
+
+<span class="c-c"># or install the .deb on Debian, Ubuntu or Mint (.rpm, .apk and Arch packages are on the release page):</span>
+<span class="c-f">$</span> <span class="c-w">V=2.9.3</span>
+<span class="c-f">$</span> <span class="c-w">BASE=https://github.com/Kal1010101/ultimate-sys-hardening/releases/download/v$V</span>
+<span class="c-f">$</span> <span class="c-w">curl -fLO "$BASE/ultimate-hardening_${V}_all.deb"</span>
+<span class="c-f">$</span> <span class="c-w">curl -fLO "$BASE/SHA256SUMS"</span>
+<span class="c-f">$</span> <span class="c-w">sha256sum --check --ignore-missing SHA256SUMS</span>
+<span class="c-f">$</span> <span class="c-w">sudo apt install "./ultimate-hardening_${V}_all.deb"</span>
+<span class="c-f">$</span> <span class="c-w">sudo ultimate-harden --dry-run --auto-mode</span>
 </div>
     </div>
     <div class="cta" style="justify-content:center">
       <a class="btn btn-primary" href="https://github.com/Kal1010101/ultimate-sys-hardening">Get started free</a>
+      <a class="btn btn-ghost" href="https://github.com/Kal1010101/ultimate-sys-hardening/releases/latest">Download a package</a>
       <a class="btn btn-ghost" href="#pricing">See pricing</a>
     </div>
   </div>
