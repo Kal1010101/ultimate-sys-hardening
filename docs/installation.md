@@ -43,6 +43,25 @@ The key's SHA-256 is
 `ce49b6db69faf5b5cced4da92e9886fded2df5e432def460aa383215b3654bee`
 (`sha256sum /etc/apk/keys/ultimate-hardening-release.rsa.pub`).
 
+The `.deb`, `.rpm` and Arch packages are signed with the release GPG key,
+`packaging/keys/ultimate-hardening-release.asc`. Its fingerprint is
+`CB6A D912 2D86 FB53 2DFA  4F9F F65D 4863 A0CE E8B8`. Check it after
+downloading (`gpg --show-keys ultimate-hardening-release.asc`), then:
+
+```bash
+# RHEL family: trust the key, then rpm and dnf check every install
+sudo rpm --import ultimate-hardening-release.asc
+rpm -K "ultimate-hardening-${V}-1.noarch.rpm"    # "digests signatures OK"
+
+# Arch: download the .sig beside the package; pacman -U then checks it
+sudo pacman-key --add ultimate-hardening-release.asc
+sudo pacman-key --lsign-key CB6AD9122D86FB532DFA4F9FF65D4863A0CEE8B8
+sudo pacman -U "ultimate-hardening-${V}-1-any.pkg.tar.zst"
+```
+
+apt does not check the signature inside a `.deb` (`_gpgorigin`); use the
+`SHA256SUMS` check for it.
+
 ## Run it
 
 ```bash

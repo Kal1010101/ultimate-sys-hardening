@@ -18,8 +18,10 @@ and the project follows [Semantic Versioning](https://semver.org).
 - The `.apk` is signed. Add `packaging/keys/ultimate-hardening-release.rsa.pub`
   to `/etc/apk/keys` once, and `apk add` checks every release package without
   `--allow-untrusted`.
-- The build can sign the Arch package with a detached `.sig`, made with the
-  same GPG key that signs the `.deb` and `.rpm`.
+- The `.deb`, `.rpm` and Arch packages are signed with a release GPG key
+  (`packaging/keys/ultimate-hardening-release.asc`, fingerprint
+  `CB6AD9122D86FB532DFA4F9FF65D4863A0CEE8B8`). The Arch package gets a
+  detached `.sig`, since nfpm cannot sign it.
 
 ### Fixed
 - docs/installation.md implied the `.deb` and `.rpm` were signed. No release
