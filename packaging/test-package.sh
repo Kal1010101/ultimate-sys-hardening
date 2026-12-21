@@ -16,8 +16,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/../tests/lib/assert.sh"
 # Slim images leave these out; a real host has them.
 command -v find >/dev/null 2>&1 || dnf install -y -q findutils >/dev/null 2>&1
 
-# /etc/apk/world is apk's own record of what is installed.
-etc_snapshot() { find /etc -type f ! -path '/etc/apk/*' -exec sha256sum {} + 2>/dev/null | sort; }
+# /etc/apk/world is apk's own record of what is installed, and /etc/apk/keys
+# and /etc/pacman.d/gnupg hold the keys a signed-package test trusts.
+etc_snapshot() { find /etc -type f ! -path '/etc/apk/*' ! -path '/etc/pacman.d/gnupg/*' -exec sha256sum {} + 2>/dev/null | sort; }
 
 if command -v dpkg >/dev/null 2>&1; then
     package_file=$(echo "$PACKAGE_DIR"/*.deb)
@@ -31,15 +32,39 @@ elif command -v rpm >/dev/null 2>&1; then
     install_package_file() { rpm -i --nosignature "$package_file" >/dev/null; }
     remove_package() { rpm -e ultimate-hardening >/dev/null; }
 elif command -v pacman >/dev/null 2>&1; then
-    package_file=$(echo "$PACKAGE_DIR"/*.pkg.tar.*)
+    package_file=$(echo "$PACKAGE_DIR"/*.pkg.tar.zst)
     package_scriptlets() { bsdtar -tf "$package_file" | grep -x '.INSTALL' || true; }
-    install_package_file() { pacman -U --noconfirm "$package_file" >/dev/null 2>&1; }
+    # With <package>.sig beside it, pacman -U checks the signature, so trust the
+    # shipped public key first. The key file must exist once packages are signed.
+    trust_arch_key() {
+        local key_file
+        key_file=$(echo "$(dirname "${BASH_SOURCE[0]}")"/keys/*.asc)
+        [[ -f "$key_file" ]] || { echo "signed Arch package but no packaging/keys/*.asc" >&2; return 1; }
+        pacman-key --init >/dev/null 2>&1
+        pacman-key --add "$key_file" >/dev/null 2>&1
+        pacman-key --lsign-key "$(gpg --show-keys --with-colons "$key_file" | awk -F: '/^fpr/{print $10; exit}')" >/dev/null 2>&1
+    }
+    install_package_file() {
+        if [[ -f "$package_file.sig" ]]; then trust_arch_key || return 1; fi
+        pacman -U --noconfirm "$package_file" >/dev/null 2>&1
+    }
     remove_package() { pacman -R --noconfirm ultimate-hardening >/dev/null 2>&1; }
 elif command -v apk >/dev/null 2>&1; then
     package_file=$(echo "$PACKAGE_DIR"/*.apk)
     # An .apk is several gzip streams, so ask apk's own database once installed.
     package_scriptlets() { tar -tf /lib/apk/db/scripts.tar 2>/dev/null | grep ultimate-hardening || true; }
-    install_package_file() { apk add --no-network --allow-untrusted "$package_file" >/dev/null; }
+    # A signed build must install with apk's own check on: trust the shipped
+    # public key, not --allow-untrusted. Unsigned builds (pull requests) still
+    # need the flag.
+    apk_signed() { gzip -dc "$package_file" | tar -t 2>/dev/null | grep -q '^\.SIGN\.RSA\.'; }
+    install_package_file() {
+        if apk_signed; then
+            cp "$(dirname "${BASH_SOURCE[0]}")"/keys/*.rsa.pub /etc/apk/keys/
+            apk add --no-network "$package_file" >/dev/null
+        else
+            apk add --no-network --allow-untrusted "$package_file" >/dev/null
+        fi
+    }
     remove_package() { apk del ultimate-hardening >/dev/null; }
 else
     skip "no dpkg, rpm, pacman or apk on this image"

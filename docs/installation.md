@@ -23,7 +23,25 @@ Releases after 2.4.6 attach `.deb`, `.rpm`, `.apk` and Arch packages to the
 install to `/usr/share/ultimate-hardening` with `ultimate-harden` in `/usr/bin`.
 Installing only places files: it applies no hardening, and removing the package
 leaves your backups in place, so run `--revert` first if you want the changes
-undone. The `.apk` and Arch packages are unsigned: install them with `apk add --allow-untrusted` and `pacman -U`.
+undone.
+
+Every release lists the packages' checksums in `SHA256SUMS`; check it before
+installing (the README shows how). Releases up to 2.9.3 have no signed
+packages: install their `.apk` with `apk add --allow-untrusted`.
+
+Later releases sign the `.apk`. Trust the release key once, from the release
+you are installing, and apk checks the signature on every install:
+
+```sh
+V=<version>
+wget -O /etc/apk/keys/ultimate-hardening-release.rsa.pub \
+  "https://raw.githubusercontent.com/Kal1010101/ultimate-sys-hardening/v$V/packaging/keys/ultimate-hardening-release.rsa.pub"
+apk add "./ultimate-hardening_${V}_noarch.apk"
+```
+
+The key's SHA-256 is
+`ce49b6db69faf5b5cced4da92e9886fded2df5e432def460aa383215b3654bee`
+(`sha256sum /etc/apk/keys/ultimate-hardening-release.rsa.pub`).
 
 ## Run it
 

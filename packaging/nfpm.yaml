@@ -43,3 +43,9 @@ deb:
 rpm:
   signature:
     key_file: ${PACKAGE_SIGNING_KEY}
+# apk names the public key in the signature; users install it as
+# /etc/apk/keys/ultimate-hardening-release.rsa.pub (packaging/keys/).
+apk:
+  signature:
+    key_file: ${APK_SIGNING_KEY}
+    key_name: ultimate-hardening-release

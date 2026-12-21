@@ -14,6 +14,17 @@ and the project follows [Semantic Versioning](https://semver.org).
   detected through `ID_LIKE=arch`, but a release without that line would
   have fallen back to Debian.
 
+### Added
+- The `.apk` is signed. Add `packaging/keys/ultimate-hardening-release.rsa.pub`
+  to `/etc/apk/keys` once, and `apk add` checks every release package without
+  `--allow-untrusted`.
+- The build can sign the Arch package with a detached `.sig`, made with the
+  same GPG key that signs the `.deb` and `.rpm`.
+
+### Fixed
+- docs/installation.md implied the `.deb` and `.rpm` were signed. No release
+  so far has had a signed package; it now says so.
+
 ## [2.9.3] — 2026-12-14
 
 ### Fixed
