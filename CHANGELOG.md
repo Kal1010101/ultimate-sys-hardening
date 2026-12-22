@@ -6,6 +6,8 @@ and the project follows [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [2.10.0] — 2026-12-22
+
 ### Changed
 - The site's quick start shows the checksum-checked `.deb` install, as the
   README does, and has a "Download a package" button that opens the latest
@@ -22,6 +24,8 @@ and the project follows [Semantic Versioning](https://semver.org).
   (`packaging/keys/ultimate-hardening-release.asc`, fingerprint
   `CB6AD9122D86FB532DFA4F9FF65D4863A0CEE8B8`). The Arch package gets a
   detached `.sig`, since nfpm cannot sign it.
+- The README has an Omarchy section: which modules behave differently there,
+  and the settings that keep printing, Bluetooth and USB storage working.
 
 ### Fixed
 - docs/installation.md implied the `.deb` and `.rpm` were signed. No release
@@ -1018,7 +1022,8 @@ families, macOS, and the BSDs). No telemetry, no licence check, no account — t
 only outbound request is the optional, explicitly-invoked `--check-update`. MIT
 licensed.
 
-[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.9.3...HEAD
+[Unreleased]: https://github.com/Kal1010101/ultimate-sys-hardening/compare/v2.10.0...HEAD
+[2.10.0]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.10.0
 [2.9.3]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.3
 [2.9.2]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.2
 [2.9.1]: https://github.com/Kal1010101/ultimate-sys-hardening/releases/tag/v2.9.1

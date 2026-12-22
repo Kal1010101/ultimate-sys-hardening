@@ -92,7 +92,7 @@ opens the interactive menu in dry-run mode on Ubuntu (for Rocky Linux, use
 `rockylinux:9` and `dnf install -y git openssh-server`):
 
 ```bash
-docker run --rm -it ubuntu:24.04 bash -c "apt-get update -qq && apt-get install -y -qq git ca-certificates openssh-server >/dev/null && git clone --branch v2.9.3 https://github.com/Kal1010101/ultimate-sys-hardening.git && cd ultimate-sys-hardening && ./src/free/ultimate_hardening.sh --dry-run"
+docker run --rm -it ubuntu:24.04 bash -c "apt-get update -qq && apt-get install -y -qq git ca-certificates openssh-server >/dev/null && git clone --branch v2.10.0 https://github.com/Kal1010101/ultimate-sys-hardening.git && cd ultimate-sys-hardening && ./src/free/ultimate_hardening.sh --dry-run"
 ```
 
 Swap `--dry-run` for `--check-only` to see the compliance score, or apply it
@@ -105,7 +105,7 @@ Each release attaches `.deb`, `.rpm`, `.apk` and Arch packages plus a
 Check the checksum before installing:
 
 ```bash
-V=2.9.3
+V=2.10.0
 BASE=https://github.com/Kal1010101/ultimate-sys-hardening/releases/download/v$V
 curl -fLO "$BASE/ultimate-hardening_${V}_all.deb"      # RHEL family: ultimate-hardening-${V}-1.noarch.rpm
 curl -fLO "$BASE/SHA256SUMS"
@@ -116,12 +116,12 @@ sudo ultimate-harden --dry-run --auto-mode             # preview, changes nothin
 
 Installing a package only places files; it applies nothing until you run
 `ultimate-harden`. See [docs/installation.md](docs/installation.md) for Alpine
-and Arch.
+and Arch, and for checking the package signatures.
 
 ### Or run it from a checkout
 
 ```bash
-git clone --branch v2.9.3 https://github.com/Kal1010101/ultimate-sys-hardening.git
+git clone --branch v2.10.0 https://github.com/Kal1010101/ultimate-sys-hardening.git
 cd ultimate-sys-hardening
 sudo ./src/free/ultimate_hardening.sh
 ```
@@ -216,8 +216,8 @@ Here's what it does and doesn't do:
 Auto-detected, or selectable from a menu.
 
 **Linux** — Debian, Ubuntu, Mint, Kali, Raspbian, RHEL, CentOS, Fedora, Rocky,
-AlmaLinux, Amazon Linux, Arch, Manjaro, EndeavourOS, Artix (untested),
-openSUSE, SLES, Alpine, Void, Gentoo, NixOS
+AlmaLinux, Amazon Linux, Arch, [Omarchy](#omarchy), Manjaro, EndeavourOS,
+Artix (untested), openSUSE, SLES, Alpine, Void, Gentoo, NixOS
 
 *Artix is detected and treated as Arch, but it has not been tested. It runs
 without systemd, so service handling takes a different path than on Arch.*
@@ -232,6 +232,47 @@ and macOS ships 3.2: run `brew install bash` once and the script uses it.*
 Package managers: `apt`, `dnf`, `yum`, `pacman`, `zypper`, `apk`, `xbps`,
 `emerge`, `brew`, `pkg`, `nix`
 Init systems: systemd, OpenRC, SysV, BSD rc.d
+
+### Omarchy
+
+Tested on one laptop running Omarchy 4.6. The tool treats it as Arch. These
+modules behave differently there than on a server:
+
+- **2, SSH.** Omarchy has its own SSH drop-in that turns off password logins,
+  and it turns sshd off when no key is authorized. The tool's drop-in is read
+  first and also turns off password logins, so the two agree.
+- **6, kernel.** Sets `kernel.yama.ptrace_scope = 1`. A debugger can still
+  start a program, but it can't attach to one that's already running unless
+  it's that program's parent or runs as root. Omarchy's own sysctl files are
+  read after the tool's, so Omarchy's value wins for any setting both of them
+  set.
+- **9, SUID/SGID.** Before 2.9.2 this module removed the SUID bit from
+  `/usr/bin/unix_chkpwd`, and hyprlock then rejected the password. 2.9.2 and
+  newer keep it. If an older run locked you out, log in on a console and run
+  `sudo chmod u+s /usr/bin/unix_chkpwd`. A pacman upgrade
+  (`omarchy-update` runs one) installs files with their packaged modes, so it
+  can give a stripped binary its SUID bit back. The module 9 tag then reads
+  off, and running the module again fixes it.
+- **10, AIDE.** Skipped: on Arch, AIDE is only in the AUR.
+- **11, rkhunter.** Arch's package has no daily job, so the module adds a
+  systemd timer (`ultimate-hardening-rkhunter.timer`). Reverting removes it.
+- **12, services.** Asks before turning off printing or Bluetooth. Set
+  `UH_KEEP_PRINTING=true` or `UH_KEEP_BLUETOOTH=true` to keep them without
+  being asked.
+- **13, AppArmor / SELinux.** Shows `N/A` when neither is installed.
+- **15, boot security.** Blocks every USB storage device, so USB sticks and
+  external drives stop mounting. Run it with `UH_USB_STORAGE_BLACKLIST=false`
+  to keep them. Its other part locks GRUB's config files, and does nothing on
+  a machine that boots with Limine.
+- **16, GRUB password.** Skipped when there's no GRUB. The tool can't set a
+  password on Limine's boot menu.
+- **20, compiler access.** Restricts gcc and clang to root. That stops
+  `makepkg`, AUR helpers and anything that compiles native extensions as your
+  user, including AUR packages that `omarchy-update` has to compile. The
+  modern profile leaves it out of "apply all". Leave it out on a machine you
+  build software on.
+
+Run `--dry-run --auto-mode` to list the changes before you apply any.
 
 ## Usage
 

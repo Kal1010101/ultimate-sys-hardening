@@ -88,15 +88,13 @@ why that module no longer exists.
 
 | Version | Supported |
 |---------|-----------|
-| 2.6.x   | Yes |
-| 2.5.x   | No  |
-| 2.4.x   | No  |
-| < 2.4   | No  |
+| 2.10.x  | Yes |
+| < 2.10  | No  |
 
 ## Verifying before you run
 
 ```bash
-git clone --branch v2.9.3 https://github.com/Kal1010101/ultimate-sys-hardening.git
+git clone --branch v2.10.0 https://github.com/Kal1010101/ultimate-sys-hardening.git
 cd ultimate-sys-hardening
 
 # Read it
