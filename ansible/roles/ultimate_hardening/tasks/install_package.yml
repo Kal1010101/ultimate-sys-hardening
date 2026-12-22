@@ -43,8 +43,8 @@
     deb: "{{ uh_download.dest }}"
   when: ansible_os_family == 'Debian'
 
-# The package is not GPG-signed; its integrity comes from the SHA256SUMS check
-# above.
+# Releases after 2.9.3 are signed, but the role does not install the release key,
+# so the hash check above vouches for the package here and on SUSE and Alpine.
 - name: Install the package (RHEL family)
   ansible.builtin.dnf:
     name: "{{ uh_download.dest }}"
@@ -52,8 +52,10 @@
     disable_gpg_check: true
   when: ansible_os_family == 'RedHat'
 
+# Not --allow-unsigned-rpm: zypper still rejects a package signed with a key the
+# host does not know.
 - name: Install the package (SUSE)
-  ansible.builtin.command: zypper --non-interactive install --allow-unsigned-rpm {{ uh_download.dest | quote }}
+  ansible.builtin.command: zypper --non-interactive --no-gpg-checks install {{ uh_download.dest | quote }}
   register: uh_zypper
   changed_when: "'Nothing to do' not in uh_zypper.stdout"
   when: ansible_os_family == 'Suse'

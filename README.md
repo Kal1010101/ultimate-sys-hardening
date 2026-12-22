@@ -240,7 +240,8 @@ modules behave differently there than on a server:
 
 - **2, SSH.** Omarchy has its own SSH drop-in that turns off password logins,
   and it turns sshd off when no key is authorized. The tool's drop-in is read
-  first and also turns off password logins, so the two agree.
+  first. It turns off password logins too, but only when it finds an account
+  that can log in with a key.
 - **6, kernel.** Sets `kernel.yama.ptrace_scope = 1`. A debugger can still
   start a program, but it can't attach to one that's already running unless
   it's that program's parent or runs as root. Omarchy's own sysctl files are
@@ -256,13 +257,14 @@ modules behave differently there than on a server:
 - **10, AIDE.** Skipped: on Arch, AIDE is only in the AUR.
 - **11, rkhunter.** Arch's package has no daily job, so the module adds a
   systemd timer (`ultimate-hardening-rkhunter.timer`). Reverting removes it.
-- **12, services.** Asks before turning off printing or Bluetooth. Set
-  `UH_KEEP_PRINTING=true` or `UH_KEEP_BLUETOOTH=true` to keep them without
-  being asked.
+- **12, services.** Asks before turning off printing or Bluetooth, except with
+  `--auto-mode`, which turns both off without asking. Set
+  `UH_KEEP_PRINTING=true` or `UH_KEEP_BLUETOOTH=true` to keep them either way.
 - **13, AppArmor / SELinux.** Shows `N/A` when neither is installed.
 - **15, boot security.** Blocks every USB storage device, so USB sticks and
   external drives stop mounting. Run it with `UH_USB_STORAGE_BLACKLIST=false`
-  to keep them. Its other part locks GRUB's config files, and does nothing on
+  to keep them. If an earlier run already blocked them, revert the module first.
+  Its other part locks GRUB's config files, and does nothing on
   a machine that boots with Limine.
 - **16, GRUB password.** Skipped when there's no GRUB. The tool can't set a
   password on Limine's boot menu.

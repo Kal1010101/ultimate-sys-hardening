@@ -66,9 +66,10 @@ example in `group_vars/debian.yml` and `group_vars/rhel.yml`). With
 `uh_install_method: git`, `uh_git_commit` does the same for the checkout:
 the role stops if the release tag does not point at that commit.
 
-Release packages are not GPG-signed, which is why the role installs them with
-`--allow-untrusted` (Alpine), `--allow-unsigned-rpm` (SUSE) and
-`disable_gpg_check` (RHEL); the hash check above is what vouches for them.
+Releases after 2.9.3 are signed, but the role does not install the release key
+or check the signature. It installs with `--allow-untrusted` (Alpine),
+`--no-gpg-checks` (SUSE) and `disable_gpg_check` (RHEL); the hash check above is
+what vouches for the package.
 
 ## Settings
 
